@@ -297,6 +297,16 @@ if (knownProxies.Length > 0)
 }
 
 app.UseExceptionHandler();
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/swagger"),
+    swaggerApp =>
+    {
+        swaggerApp.Use(async (context, next) =>
+        {
+            context.Items["SkipAuthorization"] = true;
+            await next();
+        });
+    });
 
 if (app.Environment.IsDevelopment())
 {
@@ -309,21 +319,21 @@ if (app.Environment.IsDevelopment())
 
 await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
 
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Raahitrip API v1");
-        options.RoutePrefix = "swagger";
-        options.DisplayRequestDuration();
-    });
-}
-else
+app.UseSwagger();
+
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Raahitrip API v1");
+    options.RoutePrefix = "swagger";
+    options.DisplayRequestDuration();
+});
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }
+
 
 app.UseHttpsRedirection();
 
