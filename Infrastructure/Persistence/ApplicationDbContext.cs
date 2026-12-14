@@ -1,0 +1,134 @@
+﻿using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.Authentication;
+using Domain.Entity.Model.Master.Geography;
+using Domain.Entity.Model.User;
+using Domain.Entity.Model.Vendor;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Persistence
+{
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+
+        public DbSet<Country> Countries => Set<Country>();
+        public DbSet<State> States => Set<State>();
+        public DbSet<Citys> Cities => Set<Citys>();
+        public DbSet<Destinations> Destinations => Set<Destinations>();
+        public DbSet<DestinationMedia> DestinationMedia => Set<DestinationMedia>();
+
+        public DbSet<UserDetails> UserDetails => Set<UserDetails>();
+        public DbSet<UserAddresses> UserAddresses => Set<UserAddresses>();
+
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<RegistrationSession> RegistrationSessions => Set<RegistrationSession>();
+
+        public DbSet<Vendors> Vendors => Set<Vendors>();
+        public DbSet<VendorBankAccounts> VendorBankAccounts => Set<VendorBankAccounts>();
+        public DbSet<VendorCommissionSettings> VendorCommissionSettings => Set<VendorCommissionSettings>();
+        public DbSet<VendorDocuments> VendorDocuments => Set<VendorDocuments>();
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.Entity<Citys>(e =>
+            {
+                e.Property(x => x.Latitude).HasPrecision(9, 6);
+                e.Property(x => x.Longitude).HasPrecision(9, 6);
+            });
+
+            builder.Entity<VendorCommissionSettings>()
+                .Property(x => x.CommissionValue).HasPrecision(18, 2);
+
+            builder.Entity<UserDetails>(e =>
+            {
+                e.ToTable("UserDetails");
+                e.HasIndex(x => x.UserId).IsUnique();
+
+                e.HasOne(x => x.User)
+                    .WithOne(x => x.Details)
+                    .HasForeignKey<UserDetails>(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.Property(x => x.FirstName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.LastName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.DisplayName).HasMaxLength(200);
+                e.Property(x => x.ProfileImageUrl).HasMaxLength(2048);
+                e.Property(x => x.PreferredLanguage).HasMaxLength(10).IsRequired();
+                e.Property(x => x.CountryCode).HasMaxLength(2);
+                e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.RegistrationSource).HasConversion<string>().HasMaxLength(20);
+            });
+
+            builder.Entity<RefreshToken>(e =>
+            {
+                e.ToTable("RefreshTokens");
+                e.HasKey(x => x.Id);
+
+                e.HasIndex(x => x.TokenHash).IsUnique();
+                e.HasIndex(x => x.UserId);
+                e.HasIndex(x => x.FamilyId);
+
+                e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+                e.Property(x => x.CreatedByIp).HasMaxLength(64);
+                e.Property(x => x.RevokedByIp).HasMaxLength(64);
+                e.Property(x => x.UserAgent).HasMaxLength(256);
+                e.Property(x => x.RevokeReason).HasMaxLength(50);
+                e.Property(x => x.ReplacedByTokenHash).HasMaxLength(64);
+
+                e.HasOne(x => x.User)
+                    .WithMany()
+                    .HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<RegistrationSession>(e =>
+            {
+                e.ToTable("RegistrationSessions");
+                e.HasKey(x => x.Id);
+
+                e.HasIndex(x => new { x.NormalizedEmail, x.Provider });
+                e.HasIndex(x => x.RegistrationTokenHash).IsUnique();
+                e.HasIndex(x => x.ExpiresAtUtc);
+
+                e.Property(x => x.Email).HasMaxLength(254).IsRequired();
+                e.Property(x => x.NormalizedEmail).HasMaxLength(254).IsRequired();
+                e.Property(x => x.Provider).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.ProviderUserId).HasMaxLength(128);
+                e.Property(x => x.FirstName).HasMaxLength(100);
+                e.Property(x => x.LastName).HasMaxLength(100);
+                e.Property(x => x.ProfileImageUrl).HasMaxLength(2048);
+                e.Property(x => x.OtpHash).HasMaxLength(64);
+                e.Property(x => x.RegistrationTokenHash).HasMaxLength(64);
+                e.Property(x => x.CreatedByIp).HasMaxLength(64);
+            });
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            ApplyAudit();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            ApplyAudit();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private void ApplyAudit()
+        {
+            var now = DateTime.UtcNow;
+            foreach (var entry in ChangeTracker.Entries<BaseDbModel>())
+            {
+                if (entry.State == EntityState.Added)
+                    entry.Entity.CreateAt = now;
+                else if (entry.State == EntityState.Modified)
+                    entry.Entity.UpdateAt = now;
+            }
+        }
+    }
+}
