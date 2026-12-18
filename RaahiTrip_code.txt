@@ -1,0 +1,5562 @@
+﻿
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Exception\AppException.cs =====
+namespace Application.Common.Exceptions
+{
+    public class AppException : Exception
+    {
+        public int StatusCode { get; }
+
+        public AppException(string message, int statusCode = 400) : base(message)
+        {
+            StatusCode = statusCode;
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Exception\ConflictException.cs =====
+namespace Application.Common.Exceptions
+{
+    public class ConflictException : AppException
+    {
+        public ConflictException(string message) : base(message, 409) { }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Exception\NotFoundException.cs =====
+namespace Application.Common.Exceptions
+{
+    public class NotFoundException : AppException
+    {
+        public NotFoundException(string message) : base(message, 404) { }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Exception\UnauthorizedException.cs =====
+namespace Application.Common.Exceptions
+{
+    public class UnauthorizedException : AppException
+    {
+        public UnauthorizedException(string message) : base(message, 401) { }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Model\ClientInfo.cs =====
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Common.Model
+{
+    public sealed record ClientInfo(string? IpAddress, string? UserAgent);
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Model\TokenModels.cs =====
+using Domain.Common.ConstrantEnums;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Common.Model
+{
+
+    public sealed record TokenPair(string AccessToken, DateTime AccessTokenExpiresAtUtc, string RefreshToken, DateTime RefreshTokenExpiresAtUtc);
+    public sealed record RefreshResult(ApplicationUser User, IList<string> Roles, TokenPair Tokens);
+    public sealed record ExternalUserInfo(ExternalProvider Provider, string ProviderUserId, string Email, string? FirstName, string? LastName, string? PictureUrl);
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Options\JwtSettings.cs =====
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Common.Options
+{
+
+    public sealed class JwtSettings
+    {
+        public const string SectionName = "Jwt";
+
+        [Required] public string Key { get; set; } = string.Empty;
+        [Required] public string Issuer { get; set; } = string.Empty;
+        [Required] public string Audience { get; set; } = string.Empty;
+
+        [Range(1, 60)] public int AccessTokenMinutes { get; set; } = 15;
+        [Range(1, 90)] public int RefreshTokenDays { get; set; } = 7;
+        [Range(1, 365)] public int RefreshTokenAbsoluteDays { get; set; } = 30;
+
+        public byte[] GetSigningKeyBytes() => SecretKeyParser.ParseBase64Key(Key, "Jwt:Key");
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Options\ProviderSettings.cs =====
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Common.Options
+{
+
+    public sealed class GoogleAuthSettings
+    {
+        public const string SectionName = "Google";
+        public string[] ClientIds { get; set; } = Array.Empty<string>();
+    }
+    public sealed class FacebookAuthSettings
+    {
+        public const string SectionName = "Facebook";
+        public string AppId { get; set; } = string.Empty;
+        public string AppSecret { get; set; } = string.Empty;
+        public string GraphApiVersion { get; set; } = "v23.0";
+    }
+    public sealed class EmailSettings
+    {
+        public const string SectionName = "Email";
+        public string Provider { get; set; } = "Smtp";
+        public string FromAddress { get; set; } = string.Empty;
+        public string FromName { get; set; } = "RaahiTrip";
+        public string Host { get; set; } = string.Empty;
+        public int Port { get; set; } = 587;
+        public bool UseStartTls { get; set; } = true;
+        public string Username { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+    public sealed class RefreshCookieSettings
+    {
+        public const string SectionName = "RefreshCookie";
+        public string Name { get; set; } = "raahitrip_rt";
+        public string SameSite { get; set; } = "Strict";
+        public bool Secure { get; set; } = true;
+        public string Path { get; set; } = "/api/auth";
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Options\RegistrationSettings.cs =====
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Common.Options
+{
+    public sealed class RegistrationSettings
+    {
+        public const string SectionName = "Registration";
+
+        [Required] public string Secret { get; set; } = string.Empty;
+
+        [Range(1, 15)] public int OtpExpiryMinutes { get; set; } = 5;
+        [Range(10, 600)] public int ResendCooldownSeconds { get; set; } = 60;
+        [Range(1, 20)] public int MaxOtpSendsPerSession { get; set; } = 5;
+        [Range(1, 10)] public int MaxOtpVerifyAttempts { get; set; } = 5;
+        [Range(10, 1440)] public int SessionMinutes { get; set; } = 60;
+        [Range(5, 60)] public int RegistrationTokenMinutes { get; set; } = 15;
+
+        public byte[] GetSecretBytes() => SecretKeyParser.ParseBase64Key(Secret, "Registration:Secret");
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Options\SecretKeyParser.cs =====
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Common.Options
+{
+    public static class SecretKeyParser
+    {
+        public static byte[] ParseBase64Key(string? value, string settingName, int minBytes = 32)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new InvalidOperationException($"{settingName} is missing.");
+
+            byte[] bytes;
+            try
+            {
+                bytes = Convert.FromBase64String(value);
+            }
+            catch (FormatException)
+            {
+                throw new InvalidOperationException($"{settingName} must be a valid Base64 string.");
+            }
+
+            if (bytes.Length < minBytes)
+                throw new InvalidOperationException($"{settingName} must decode to at least {minBytes} bytes.");
+
+            return bytes;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Pagination\PagedRequest.cs =====
+namespace Application.Common.Pagination
+{
+    public class PagedRequest
+    {
+        private int _pageNumber = PaginationConstants.DefaultPageNumber;
+        private int _pageSize = PaginationConstants.DefaultPageSize;
+
+        public int PageNumber
+        {
+            get => _pageNumber;
+            set => _pageNumber = Math.Clamp(value, 1,
+                int.MaxValue / PaginationConstants.MaxPageSize);
+        }
+
+        public int PageSize
+        {
+            get => _pageSize;
+            set => _pageSize = value < 1
+                ? PaginationConstants.DefaultPageSize
+                : Math.Min(value, PaginationConstants.MaxPageSize);
+        }
+
+        public string? Search { get; set; }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Pagination\PagedResponse.cs =====
+namespace Application.Common.Pagination
+{
+    public class PagedResponse<T>
+    {
+        public IReadOnlyList<T> Items { get; }
+        public int TotalCount { get; }
+        public int CurrentPage { get; }
+        public int PageSize { get; }
+        public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
+        public bool HasPreviousPage => CurrentPage > 1;
+        public bool HasNextPage => CurrentPage < TotalPages;
+
+        public PagedResponse(IReadOnlyList<T> items, int totalCount,
+            int currentPage, int pageSize)
+        {
+            Items = items;
+            TotalCount = totalCount;
+            CurrentPage = currentPage;
+            PageSize = pageSize;
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\Pagination\PaginationConstants.cs =====
+namespace Application.Common.Pagination
+{
+    public static class PaginationConstants
+    {
+        public const int DefaultPageNumber = 1;
+        public const int DefaultPageSize = 20;
+        public const int MaxPageSize = 100;
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\SystemMessage\AppMessages.cs =====
+namespace Application.Common.SystemMessage
+{
+    public static class AppMessages
+    {
+        public const string RecordCreated = "Record created successfully.";
+        public const string RecordUpdated = "Record updated successfully.";
+        public const string RecordDeleted = "Record deleted successfully.";
+
+        public const string RecordNotFound = "Record not found.";
+        public const string SomethingWentWrong = "Something went wrong.";
+        public const string Unauthorized = "You are not authorized.";
+
+        public const string LoginSuccess = "Login successful.";
+        public const string InvalidCredentials = "Invalid email or password.";
+        public const string RegistrationSuccess = "Registration successful.";
+        public const string EmailAlreadyExists = "This email is already registered.";
+
+        public const string OtpSentGeneric = "If this email can be registered, a verification code has been sent.";
+        public const string InvalidOrExpiredOtp = "The verification code is invalid or has expired.";
+        public const string InvalidRegistrationToken = "Registration session is invalid or has expired. Please start again.";
+        public const string RegistrationAlreadyCompleted = "This registration was already completed.";
+        public const string TermsNotAccepted = "You must accept the terms and conditions.";
+        public const string PasswordRequired = "Password is required for email registration.";
+        public const string PasswordMismatch = "Password and confirm password do not match.";
+        public const string PasswordNotAllowedForSocial = "Password must not be sent for Google/Facebook registration.";
+        public const string InvalidDateOfBirth = "Date of birth is not valid.";
+
+        public const string InvalidExternalToken = "The social login token is invalid or has expired.";
+        public const string ExternalEmailMissing = "Your social account did not share an email address. Please register with email instead.";
+        public const string ExternalProviderUnavailable = "Unable to verify with the social provider right now. Please try again.";
+        public const string ExternalNotRegistered = "No account found for this social login. Please register first.";
+        public const string ExternalEmailUsesPassword = "An account with this email already exists. Please log in with your email and password.";
+
+        public const string InvalidRefreshToken = "Refresh token is invalid or has expired. Please log in again.";
+        public const string AccountLocked = "Too many failed attempts. Please try again later.";
+        public const string AccountDisabled = "This account is disabled.";
+        public const string EmailSendFailed = "We could not send the email right now. Please try again shortly.";
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Common\SystemMessage\RevokeReasons.cs =====
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Common.SystemMessage
+{
+    public static class RevokeReasons
+    {
+        public const string Rotated = "Rotated";
+        public const string ReuseDetected = "ReuseDetected";
+        public const string LoggedOut = "LoggedOut";
+        public const string LoggedOutAll = "LoggedOutAll";
+        public const string UserDisabled = "UserDisabled";
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Dtos\Auth\AuthRequests.cs =====
+using Domain.Common.ConstrantEnums;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Dtos.Auth
+{
+    public sealed class StartEmailRegistrationRequest
+    {
+        [Required, EmailAddress, StringLength(254)]
+        public string Email { get; init; } = string.Empty;
+    }
+
+    public sealed class StartExternalRegistrationRequest
+    {
+        [EnumDataType(typeof(ExternalProvider))]
+        public ExternalProvider Provider { get; init; }
+
+        [Required, StringLength(4096)]
+        public string Token { get; init; } = string.Empty;
+    }
+    public sealed class VerifyOtpRequest
+    {
+        [Required, EmailAddress, StringLength(254)]
+        public string Email { get; init; } = string.Empty;
+
+        [Required, RegularExpression(@"^\d{6}$", ErrorMessage = "OTP must be exactly 6 digits.")]
+        public string Otp { get; init; } = string.Empty;
+    }
+
+    public sealed class CompleteRegistrationRequest
+    {
+        public const string NamePattern = @"^[\p{L}\p{M}][\p{L}\p{M}' .\-]*$";
+
+        [Required, StringLength(256)]
+        public string RegistrationToken { get; init; } = string.Empty;
+
+        [StringLength(128, MinimumLength = 8)]
+        public string? Password { get; init; }
+
+        [StringLength(128)]
+        public string? ConfirmPassword { get; init; }
+
+        [Required, StringLength(100), RegularExpression(NamePattern, ErrorMessage = "First name contains invalid characters.")]
+        public string FirstName { get; init; } = string.Empty;
+
+        [Required, StringLength(100), RegularExpression(NamePattern, ErrorMessage = "Last name contains invalid characters.")]
+        public string LastName { get; init; } = string.Empty;
+
+        [RegularExpression(@"^\+[1-9]\d{7,14}$", ErrorMessage = "Phone number must be in international format, e.g. +919876543210.")]
+        public string? PhoneNumber { get; init; }
+
+        public DateOnly? DateOfBirth { get; init; }
+
+        [EnumDataType(typeof(Gender))]
+        public Gender? Gender { get; init; }
+
+        [RegularExpression(@"^[A-Za-z]{2}$", ErrorMessage = "Country code must be a 2-letter ISO code.")]
+        public string? CountryCode { get; init; }
+
+        [RegularExpression(@"^[a-z]{2}(-[A-Za-z]{2})?$", ErrorMessage = "Language must look like 'en' or 'hi-IN'.")]
+        public string? PreferredLanguage { get; init; }
+
+        public bool AcceptTerms { get; init; }
+    }
+
+    public sealed class LoginRequest
+    {
+        [Required, EmailAddress, StringLength(254)]
+        public string Email { get; init; } = string.Empty;
+
+        [Required, StringLength(128)]
+        public string Password { get; init; } = string.Empty;
+    }
+
+    public sealed class ExternalLoginRequest
+    {
+        [EnumDataType(typeof(ExternalProvider))]
+        public ExternalProvider Provider { get; init; }
+
+        [Required, StringLength(4096)]
+        public string Token { get; init; } = string.Empty;
+    }
+
+    public sealed class RefreshTokenRequest
+    {
+        [Required, StringLength(256)]
+        public string RefreshToken { get; init; } = string.Empty;
+    }
+
+    public sealed class LogoutRequest
+    {
+        [Required, StringLength(256)]
+        public string RefreshToken { get; init; } = string.Empty;
+    }
+
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Dtos\Auth\AuthResponses.cs =====
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+
+namespace Application.Dtos.Auth
+{
+    public sealed class OtpSentResponse
+    {
+        public string Message { get; init; } = string.Empty;
+        public int ResendAfterSeconds { get; init; }
+        public int OtpExpiresInSeconds { get; init; }
+    }
+
+    public sealed class RegistrationTokenResponse
+    {
+        public string RegistrationToken { get; init; } = string.Empty;
+        public int ExpiresInSeconds { get; init; }
+        public string Email { get; init; } = string.Empty;
+        public string Provider { get; init; } = string.Empty;
+        public bool RequiresPassword { get; init; }
+        public string? FirstName { get; init; }
+        public string? LastName { get; init; }
+        public string? ProfileImageUrl { get; init; }
+    }
+
+    public sealed class UserSummaryDto
+    {
+        public string Id { get; init; } = string.Empty;
+        public string Email { get; init; } = string.Empty;
+        public string? FirstName { get; init; }
+        public string? LastName { get; init; }
+        public string? DisplayName { get; init; }
+        public string? ProfileImageUrl { get; init; }
+        public IReadOnlyList<string> Roles { get; init; } = Array.Empty<string>();
+    }
+
+    public sealed class AuthResponse
+    {
+        public string TokenType { get; init; } = "Bearer";
+        public string AccessToken { get; init; } = string.Empty;
+        public DateTime AccessTokenExpiresAtUtc { get; init; }
+
+        // Service layer fills it; the controller moves it into an HttpOnly cookie and sets it to null.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RefreshToken { get; set; }
+
+        public DateTime RefreshTokenExpiresAtUtc { get; init; }
+        public UserSummaryDto User { get; init; } = new();
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Dtos\Geography\CityDto.cs =====
+
+namespace Application.Dtos.Geography
+{
+    public class CityDto
+    {
+        public int Id { get; set; }
+
+        public string? CityCode { get; set; }
+
+        public string? CityName { get; set; }
+
+        public string? Pincode { get; set; }
+
+        public string? Description { get; set; }
+
+        public int? StateId { get; set; }
+
+        public string? StateName { get; set; }
+
+        public decimal Latitude { get; set; }
+
+        public decimal Longitude { get; set; }
+
+        public bool IsActive { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Dtos\Geography\CountryDto.cs =====
+
+namespace Application.Dtos.Geography
+{
+    public class CountryDto
+    {
+        public int Id { get; set; }
+
+        public string? CountryCode { get; set; }
+
+        public string? CountryName { get; set; }
+
+        public string? CurrencyCode { get; set; }
+
+        public string? Description { get; set; }
+
+        public bool IsActive { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Dtos\Geography\DestinationDto.cs =====
+
+namespace Application.Dtos.Geography
+{
+    public class DestinationDto
+    {
+        public int Id { get; set; }
+
+        public int? CityId { get; set; }
+
+        public string? CityName { get; set; }
+
+        public int? ParentDestinationId { get; set; }
+
+        public string? ParentDestinationName { get; set; }
+
+        public string? DestinationName { get; set; }
+
+        public bool IsActive { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Dtos\Geography\DestinationMediaDto.cs =====
+
+namespace Application.Dtos.Geography
+{
+    public class DestinationMediaDto
+    {
+        public int Id { get; set; }
+
+        public int? DestinationId { get; set; }
+
+        public string? DestinationName { get; set; }
+
+        public string? MediaType { get; set; }
+
+        public string? FilePath { get; set; }
+
+        public int? DisplayOrder { get; set; }
+
+        public bool IsActive { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Dtos\Geography\StateDto.cs =====
+
+namespace Application.Dtos.Geography
+{
+    public class StateDto
+    {
+        public int Id { get; set; }
+
+        public string? StateCode { get; set; }
+
+        public string? StateName { get; set; }
+
+        public string? Description { get; set; }
+
+        public int? CountryId { get; set; }
+
+        public string? CountryName { get; set; }
+
+        public bool IsActive { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Cities\Command\CreateCityCommand.cs =====
+
+using Application.Interface;
+using Domain.Entity.Model.Master.Geography;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+
+namespace Application.Features.Cities.Commands
+{
+    public record CreateCityCommand(CityRequest Data) : IRequest<int?>;
+
+    public class CreateCityHandler
+        : IRequestHandler<CreateCityCommand, int?>
+    {
+        private readonly IApplicationDbContext _db;
+        private readonly IValidator<CityRequest> _validator;
+
+        public CreateCityHandler(
+            IApplicationDbContext db,
+            IValidator<CityRequest> validator)
+        {
+            _db = db;
+            _validator = validator;
+        }
+
+        public async Task<int?> Handle(
+            CreateCityCommand request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Validate request
+            await _validator.ValidateAndThrowAsync(
+                request.Data,
+                cancellationToken);
+
+            // 2. Check state exists and is active
+            var stateExists = await _db.States.AnyAsync(
+                x => x.Id == request.Data.StateId && x.IsActive,
+                cancellationToken);
+
+            if (!stateExists)
+                throw new ValidationException(
+                    "Selected state does not exist or is inactive.");
+
+            // 3. Normalize city code
+            var cityCode = string.IsNullOrWhiteSpace(request.Data.CityCode)
+                ? null
+                : request.Data.CityCode.Trim().ToUpperInvariant();
+
+            // 4. Check duplicate city code within state
+            if (cityCode != null)
+            {
+                var exists = await _db.Cities.AnyAsync(
+                    x => x.StateId == request.Data.StateId
+                         && x.CityCode == cityCode,
+                    cancellationToken);
+
+                if (exists)
+                    return null;
+            }
+
+            // 5. Create city
+            var city = new Citys
+            {
+                CityCode = cityCode,
+                CityName = request.Data.CityName.Trim(),
+                Pincode = string.IsNullOrWhiteSpace(request.Data.Pincode)
+                    ? null
+                    : request.Data.Pincode.Trim(),
+                Description = string.IsNullOrWhiteSpace(request.Data.Description)
+                    ? null
+                    : request.Data.Description.Trim(),
+                StateId = request.Data.StateId,
+                Latitude = request.Data.Latitude,
+                Longitude = request.Data.Longitude,
+                IsActive = true
+            };
+
+            // 6. Save city
+            await _db.Cities.AddAsync(city, cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return city.Id;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Cities\Command\DeleteCityCommand.cs =====
+
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Cities.Commands
+{
+    public record DeleteCityCommand(int Id) : IRequest<bool>;
+
+    public class DeleteCityHandler
+        : IRequestHandler<DeleteCityCommand, bool>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public DeleteCityHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<bool> Handle(
+            DeleteCityCommand request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Find active city
+            var city = await _db.Cities.FirstOrDefaultAsync(
+                x => x.Id == request.Id && x.IsActive,
+                cancellationToken);
+
+            if (city == null)
+                return false;
+
+            // 2. Check whether city has destinations
+            var hasDestinations = await _db.Destinations.AnyAsync(
+                x => x.CityId == request.Id,
+                cancellationToken);
+
+            if (hasDestinations)
+                return false;
+
+            // 3. Soft delete
+            city.IsActive = false;
+
+            // 4. Save changes
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Cities\Command\UpdateCityCommand.cs =====
+
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+namespace Application.Features.Cities.Commands;
+   using FluentValidation;
+
+    public record UpdateCityCommand(
+        int Id,
+        CityRequest Data
+    ) : IRequest<bool>;
+
+    public class UpdateCityHandler
+        : IRequestHandler<UpdateCityCommand, bool>
+    {
+        private readonly IApplicationDbContext _db;
+        private readonly IValidator<CityRequest> _validator;
+
+        public UpdateCityHandler(
+            IApplicationDbContext db,
+            IValidator<CityRequest> validator)
+        {
+            _db = db;
+            _validator = validator;
+        }
+
+        public async Task<bool> Handle(
+            UpdateCityCommand request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Validate request
+            await _validator.ValidateAndThrowAsync(
+                request.Data,
+                cancellationToken);
+
+            // 2. Find active city
+            var city = await _db.Cities.FirstOrDefaultAsync(
+                x => x.Id == request.Id && x.IsActive,
+                cancellationToken);
+
+            if (city == null)
+                return false;
+
+            // 3. Check state
+            var stateExists = await _db.States.AnyAsync(
+                x => x.Id == request.Data.StateId && x.IsActive,
+                cancellationToken);
+
+            if (!stateExists)
+                throw new ValidationException(
+                    "Selected state does not exist or is inactive.");
+
+            // 4. Normalize city code
+            var cityCode = string.IsNullOrWhiteSpace(request.Data.CityCode)
+                ? null
+                : request.Data.CityCode.Trim().ToUpperInvariant();
+
+            // 5. Check duplicate city code within state
+            if (cityCode != null)
+            {
+                var exists = await _db.Cities.AnyAsync(
+                    x => x.Id != request.Id
+                         && x.StateId == request.Data.StateId
+                         && x.CityCode == cityCode,
+                    cancellationToken);
+
+                if (exists)
+                    throw new ValidationException(
+                        "City code already exists in this state.");
+            }
+
+            // 6. Update city
+            city.CityCode = cityCode;
+            city.CityName = request.Data.CityName.Trim();
+
+            city.Pincode = string.IsNullOrWhiteSpace(request.Data.Pincode)
+                ? null
+                : request.Data.Pincode.Trim();
+
+            city.Description = string.IsNullOrWhiteSpace(request.Data.Description)
+                ? null
+                : request.Data.Description.Trim();
+
+            city.StateId = request.Data.StateId;
+            city.Latitude = request.Data.Latitude;
+            city.Longitude = request.Data.Longitude;
+
+            // 7. Save changes
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+    }
+
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Cities\Queries\GetCitiesQuery.cs =====
+
+using Application.Common.Pagination;
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Cities.Queries
+{
+    public record GetCitiesQuery(
+        PagedRequest Request,
+        int? StateId
+    ) : IRequest<PagedResponse<CityDto>>;
+
+    public class GetCitiesHandler
+        : IRequestHandler<GetCitiesQuery, PagedResponse<CityDto>>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetCitiesHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<PagedResponse<CityDto>> Handle(
+            GetCitiesQuery request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Get active cities
+            var query = _db.Cities
+                .AsNoTracking()
+                .Where(x => x.IsActive);
+
+            // 2. Filter by State
+            if (request.StateId.HasValue)
+            {
+                query = query.Where(
+                    x => x.StateId == request.StateId.Value);
+            }
+
+            // 3. Search by city name, code or pincode
+            if (!string.IsNullOrWhiteSpace(request.Request.Search))
+            {
+                var search = request.Request.Search.Trim();
+
+                query = query.Where(x =>
+                    (x.CityName != null && x.CityName.Contains(search)) ||
+                    (x.CityCode != null && x.CityCode.Contains(search)) ||
+                    (x.Pincode != null && x.Pincode.Contains(search)));
+            }
+
+            // 4. Total count
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            // 5. Pagination
+            var pageNumber = Math.Max(
+                1, request.Request.PageNumber);
+
+            var pageSize = Math.Clamp(
+                request.Request.PageSize,
+                1,
+                PaginationConstants.MaxPageSize);
+
+            // 6. Get cities
+            var cities = await query
+                .OrderBy(x => x.CityName)
+                .ThenBy(x => x.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new CityDto
+                {
+                    Id = x.Id,
+                    CityCode = x.CityCode,
+                    CityName = x.CityName,
+                    Pincode = x.Pincode,
+                    Description = x.Description,
+                    StateId = x.StateId,
+                    StateName = x.State != null
+                        ? x.State.StateName
+                        : null,
+                    Latitude = x.Latitude,
+                    Longitude = x.Longitude,
+                    IsActive = x.IsActive
+                })
+                .ToListAsync(cancellationToken);
+
+            return new PagedResponse<CityDto>(
+                cities,
+                totalCount,
+                pageNumber,
+                pageSize);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Cities\Queries\GetCityByIdQuery.cs =====
+
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Cities.Queries
+{
+    public record GetCityByIdQuery(int Id)
+        : IRequest<CityDto?>;
+
+    public class GetCityByIdHandler
+        : IRequestHandler<GetCityByIdQuery, CityDto?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetCityByIdHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<CityDto?> Handle(
+            GetCityByIdQuery request,
+            CancellationToken cancellationToken)
+        {
+            return await _db.Cities
+                .AsNoTracking()
+                .Where(x => x.Id == request.Id && x.IsActive)
+                .Select(x => new CityDto
+                {
+                    Id = x.Id,
+                    CityCode = x.CityCode,
+                    CityName = x.CityName,
+                    Pincode = x.Pincode,
+                    Description = x.Description,
+                    StateId = x.StateId,
+                    StateName = x.State != null
+                        ? x.State.StateName
+                        : null,
+                    Latitude = x.Latitude,
+                    Longitude = x.Longitude,
+                    IsActive = x.IsActive
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Countries\Commands\CreateCountryCommand.cs =====
+
+using Application.Interface;
+using Domain.Entity.Model.Master.Geography;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Countries.Commands
+{
+    public record CreateCountryCommand(CountryRequest Data) : IRequest<int?>;
+
+    public class CreateCountryHandler
+        : IRequestHandler<CreateCountryCommand, int?>
+    {
+        private readonly IApplicationDbContext _db;
+        private readonly IValidator<CountryRequest> _validator;
+
+        public CreateCountryHandler(
+            IApplicationDbContext db,
+            IValidator<CountryRequest> validator)
+        {
+            _db = db;
+            _validator = validator;
+        }
+
+        public async Task<int?> Handle(
+            CreateCountryCommand request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Validate request
+            await _validator.ValidateAndThrowAsync(
+                request.Data,
+                cancellationToken);
+
+            // 2. Normalize country code
+            var countryCode = request.Data.CountryCode
+                .Trim()
+                .ToUpperInvariant();
+
+            // 3. Check duplicate country code
+            var exists = await _db.Countries
+                .AnyAsync(
+                    x => x.CountryCode == countryCode,
+                    cancellationToken);
+
+            if (exists)
+                return null;
+
+            // 4. Create country entity
+            var country = new Country
+            {
+                CountryCode = countryCode,
+                CountryName = request.Data.CountryName.Trim(),
+                CurrencyCode = string.IsNullOrWhiteSpace(request.Data.CurrencyCode)
+                    ? null
+                    : request.Data.CurrencyCode.Trim().ToUpperInvariant(),
+                Description = string.IsNullOrWhiteSpace(request.Data.Description)
+                    ? null
+                    : request.Data.Description.Trim(),
+                IsActive = true
+            };
+
+            // 5. Save in database
+            await _db.Countries.AddAsync(country, cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return country.Id;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Countries\Commands\DeleteCountryCommand.cs =====
+
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Countries.Commands
+{
+    public record DeleteCountryCommand(int Id) : IRequest<bool>;
+
+    public class DeleteCountryHandler
+        : IRequestHandler<DeleteCountryCommand, bool>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public DeleteCountryHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<bool> Handle(
+            DeleteCountryCommand request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Find country
+            var country = await _db.Countries
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.Id,
+                    cancellationToken);
+
+            if (country == null)
+                return false;
+
+            // 2. Check whether country has states
+            var hasStates = await _db.States
+                .AnyAsync(
+                    x => x.CountryId == request.Id,
+                    cancellationToken);
+
+            if (hasStates)
+                return false;
+
+            // 3. Soft delete
+            country.IsActive = false;
+
+            // 4. Save changes
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Countries\Commands\UpdateCountryCommand.cs =====
+
+using Application.Interface;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+
+namespace Application.Features.Countries.Commands
+{
+    public record UpdateCountryCommand(
+        int Id,
+        CountryRequest Data
+    ) : IRequest<bool>;
+
+    public class UpdateCountryHandler
+        : IRequestHandler<UpdateCountryCommand, bool>
+    {
+        private readonly IApplicationDbContext _db;
+        private readonly IValidator<CountryRequest> _validator;
+
+        public UpdateCountryHandler(
+            IApplicationDbContext db,
+            IValidator<CountryRequest> validator)
+        {
+            _db = db;
+            _validator = validator;
+        }
+
+        public async Task<bool> Handle(
+            UpdateCountryCommand request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Validate request
+            await _validator.ValidateAndThrowAsync(
+                request.Data,
+                cancellationToken);
+
+            // 2. Find country
+            var country = await _db.Countries
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.Id,
+                    cancellationToken);
+
+            if (country == null)
+                return false;
+
+            // 3. Normalize country code
+            var countryCode = request.Data.CountryCode
+                .Trim()
+                .ToUpperInvariant();
+
+            // 4. Check duplicate country code
+            var exists = await _db.Countries
+                .AnyAsync(
+                    x => x.Id != request.Id &&
+                         x.CountryCode == countryCode,
+                    cancellationToken);
+
+            if (exists)
+                throw new ValidationException(
+                    "Country code already exists.");
+
+            // 5. Update country properties
+            country.CountryCode = countryCode;
+            country.CountryName = request.Data.CountryName.Trim();
+
+            country.CurrencyCode =
+                string.IsNullOrWhiteSpace(request.Data.CurrencyCode)
+                    ? null
+                    : request.Data.CurrencyCode.Trim().ToUpperInvariant();
+
+            country.Description =
+                string.IsNullOrWhiteSpace(request.Data.Description)
+                    ? null
+                    : request.Data.Description.Trim();
+
+            // 6. Save changes
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Countries\Queries\GetCountriesQuery.cs =====
+
+using Application.Common.Pagination;
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Countries.Queries
+{
+    public record GetCountriesQuery(PagedRequest Request)
+        : IRequest<PagedResponse<CountryDto>>;
+
+    public class GetCountriesHandler
+        : IRequestHandler<GetCountriesQuery, PagedResponse<CountryDto>>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetCountriesHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<PagedResponse<CountryDto>> Handle(
+            GetCountriesQuery request,
+            CancellationToken cancellationToken)
+        {
+            var query = _db.Countries
+                .AsNoTracking()
+                .Where(x => x.IsActive);
+
+            // Search by country name or country code
+            if (!string.IsNullOrWhiteSpace(request.Request.Search))
+            {
+                var search = request.Request.Search.Trim();
+
+                query = query.Where(x =>
+                    (x.CountryName != null && x.CountryName.Contains(search)) ||
+                    (x.CountryCode != null && x.CountryCode.Contains(search)));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var pageNumber = Math.Max(1, request.Request.PageNumber);
+            var pageSize = Math.Clamp(
+                request.Request.PageSize,
+                1,
+                PaginationConstants.MaxPageSize);
+
+            var countries = await query
+                .OrderBy(x => x.CountryName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new CountryDto
+                {
+                    Id = x.Id,
+                    CountryCode = x.CountryCode,
+                    CountryName = x.CountryName,
+                    CurrencyCode = x.CurrencyCode,
+                    Description = x.Description,
+                    IsActive = x.IsActive
+                })
+                .ToListAsync(cancellationToken);
+
+            return new PagedResponse<CountryDto>(
+                countries,
+                totalCount,
+                pageNumber,
+                pageSize);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Countries\Queries\GetCountryByIdQuery.cs =====
+
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Countries.Queries
+{
+    public record GetCountryByIdQuery(int Id)
+        : IRequest<CountryDto?>;
+
+    public class GetCountryByIdHandler
+        : IRequestHandler<GetCountryByIdQuery, CountryDto?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetCountryByIdHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<CountryDto?> Handle(
+            GetCountryByIdQuery request,
+            CancellationToken cancellationToken)
+        {
+            var country = await _db.Countries
+                .Where(x => x.Id == request.Id && x.IsActive)
+                .Select(x => new CountryDto
+                {
+                    Id = x.Id,
+                    CountryCode = x.CountryCode,
+                    CountryName = x.CountryName,
+                    CurrencyCode = x.CurrencyCode,
+                    Description = x.Description,
+                    IsActive = x.IsActive
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return country;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\DestinationMedia\Commands\CreateDestinationMediaCommand.cs =====
+
+using Application.Interface;
+using Domain.Entity.Model.Master.Geography;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.DestinationMedia.Commands
+{
+    public class CreateDestinationMediaCommand
+        : DestinationMediaRequest, IRequest<int?>
+    {
+    }
+
+    public class CreateDestinationMediaCommandHandler
+        : IRequestHandler<CreateDestinationMediaCommand, int?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public CreateDestinationMediaCommandHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<int?> Handle(
+            CreateDestinationMediaCommand request,
+            CancellationToken cancellationToken)
+        {
+            var destinationExists = await _db.Destinations
+                .AnyAsync(x =>
+                    x.Id == request.DestinationId && x.IsActive,
+                    cancellationToken);
+
+            if (!destinationExists)
+                throw new Exception("Selected destination does not exist.");
+
+            var media = new DestinationMedia
+            {
+                DestinationId = request.DestinationId,
+                MediaType = request.MediaType.Trim(),
+                DestinationName = request.DestinationName?.Trim(),
+                FilePath = request.FilePath.Trim(),
+                DisplayOrder = request.DisplayOrder ?? 0,
+                IsActive = true,
+                CreateAt = DateTime.UtcNow
+            };
+
+            await _db.DestinationMedia.AddAsync(
+                media, cancellationToken);
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return media.Id;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\DestinationMedia\Commands\DeleteDestinationMediaCommand.cs =====
+
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.DestinationMedia.Commands
+{
+    public class DeleteDestinationMediaCommand : IRequest<bool>
+    {
+        public int Id { get; set; }
+    }
+
+    public class DeleteDestinationMediaCommandHandler
+        : IRequestHandler<DeleteDestinationMediaCommand, bool>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public DeleteDestinationMediaCommandHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<bool> Handle(
+            DeleteDestinationMediaCommand request,
+            CancellationToken cancellationToken)
+        {
+            var media = await _db.DestinationMedia
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.Id && x.IsActive,
+                    cancellationToken);
+
+            if (media == null)
+                return false;
+
+            media.IsActive = false;
+            media.UpdateAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\DestinationMedia\Commands\UpdateDestinationMediaCommand.cs =====
+
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.DestinationMedia.Commands
+{
+    public class UpdateDestinationMediaCommand
+        : DestinationMediaRequest, IRequest<bool>
+    {
+        public int Id { get; set; }
+    }
+
+    public class UpdateDestinationMediaCommandHandler
+        : IRequestHandler<UpdateDestinationMediaCommand, bool>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public UpdateDestinationMediaCommandHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<bool> Handle(
+            UpdateDestinationMediaCommand request,
+            CancellationToken cancellationToken)
+        {
+            var media = await _db.DestinationMedia
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.Id && x.IsActive,
+                    cancellationToken);
+
+            if (media == null)
+                return false;
+
+            var destinationExists = await _db.Destinations
+                .AnyAsync(x =>
+                    x.Id == request.DestinationId && x.IsActive,
+                    cancellationToken);
+
+            if (!destinationExists)
+                throw new Exception("Selected destination does not exist.");
+
+            media.DestinationId = request.DestinationId;
+            media.MediaType = request.MediaType.Trim();
+            media.DestinationName = request.DestinationName?.Trim();
+            media.FilePath = request.FilePath.Trim();
+            media.DisplayOrder = request.DisplayOrder ?? 0;
+            media.UpdateAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\DestinationMedia\Queries\GetDestinationMediaByIdQuery.cs =====
+
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.DestinationMedia.Queries
+{
+    public class GetDestinationMediaByIdQuery
+        : IRequest<DestinationMediaDto?>
+    {
+        public int Id { get; set; }
+    }
+
+    public class GetDestinationMediaByIdQueryHandler
+        : IRequestHandler<GetDestinationMediaByIdQuery, DestinationMediaDto?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetDestinationMediaByIdQueryHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<DestinationMediaDto?> Handle(
+            GetDestinationMediaByIdQuery request,
+            CancellationToken cancellationToken)
+        {
+            return await _db.DestinationMedia
+                .AsNoTracking()
+                .Where(x => x.Id == request.Id && x.IsActive)
+                .Select(x => new DestinationMediaDto
+                {
+                    Id = x.Id,
+                    DestinationId = x.DestinationId,
+                    DestinationName = x.Destinations != null
+                        ? x.Destinations.DestinationName : null,
+                    MediaType = x.MediaType,
+                    FilePath = x.FilePath,
+                    DisplayOrder = x.DisplayOrder,
+                    IsActive = x.IsActive
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\DestinationMedia\Queries\GetDestinationMediaQuery.cs =====
+
+using Application.Common.Pagination;
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.DestinationMedia.Queries
+{
+    public class GetDestinationMediaQuery
+        : PagedRequest, IRequest<PagedResponse<DestinationMediaDto>>
+    {
+        public int? DestinationId { get; set; }
+        public string? MediaType { get; set; }
+    }
+
+    public class GetDestinationMediaQueryHandler
+        : IRequestHandler<GetDestinationMediaQuery,
+            PagedResponse<DestinationMediaDto>>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetDestinationMediaQueryHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<PagedResponse<DestinationMediaDto>> Handle(
+            GetDestinationMediaQuery request,
+            CancellationToken cancellationToken)
+        {
+            var query = _db.DestinationMedia
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .AsQueryable();
+
+            if (request.DestinationId.HasValue)
+            {
+                query = query.Where(x =>
+                    x.DestinationId == request.DestinationId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.MediaType))
+            {
+                var mediaType = request.MediaType.Trim();
+
+                query = query.Where(x =>
+                    x.MediaType == mediaType);
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = request.Search.Trim();
+
+                query = query.Where(x =>
+                    (x.DestinationName != null &&
+                     x.DestinationName.Contains(search)) ||
+                    (x.FilePath != null &&
+                     x.FilePath.Contains(search)));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var pageNumber = request.SafePageNumber;
+            var pageSize = request.SafePageSize;
+
+            var items = await query
+                .OrderBy(x => x.DisplayOrder)
+                .ThenBy(x => x.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new DestinationMediaDto
+                {
+                    Id = x.Id,
+                    DestinationId = x.DestinationId,
+                    DestinationName = x.Destinations != null
+                        ? x.Destinations.DestinationName : null,
+                    MediaType = x.MediaType,
+                    FilePath = x.FilePath,
+                    DisplayOrder = x.DisplayOrder,
+                    IsActive = x.IsActive
+                })
+                .ToListAsync(cancellationToken);
+
+            return new PagedResponse<DestinationMediaDto>(
+                items, totalCount, pageNumber, pageSize);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Destinations\Commands\CreateDestinationCommand.cs =====
+
+using Application.Interface;
+using Domain.Entity.Model.Master.Geography;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Destinations.Commands
+{
+    public class CreateDestinationCommand : DestinationRequest, IRequest<int?>
+    {
+    }
+
+    public class CreateDestinationCommandHandler
+        : IRequestHandler<CreateDestinationCommand, int?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public CreateDestinationCommandHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<int?> Handle(
+            CreateDestinationCommand request,
+            CancellationToken cancellationToken)
+        {
+            var cityExists = await _db.Cities
+                .AnyAsync(x => x.Id == request.CityId && x.IsActive,
+                    cancellationToken);
+
+            if (!cityExists)
+                throw new Exception("Selected city does not exist.");
+
+            if (request.ParentDestinationId.HasValue)
+            {
+                var parentExists = await _db.Destinations
+                    .AnyAsync(x =>
+                        x.Id == request.ParentDestinationId.Value &&
+                        x.IsActive &&
+                        x.CityId == request.CityId,
+                        cancellationToken);
+
+                if (!parentExists)
+                    throw new Exception(
+                        "Parent destination not found in selected city.");
+            }
+
+            var destinationName = request.DestinationName.Trim();
+
+            var duplicateExists = await _db.Destinations
+                .AnyAsync(x =>
+                    x.IsActive &&
+                    x.CityId == request.CityId &&
+                    x.ParentDestinationId == request.ParentDestinationId &&
+                    x.DestinationName == destinationName,
+                    cancellationToken);
+
+            if (duplicateExists)
+                return null;
+
+            var destination = new Destinations
+            {
+                CityId = request.CityId,
+                ParentDestinationId = request.ParentDestinationId,
+                DestinationName = destinationName,
+                IsActive = true,
+                CreateAt = DateTime.UtcNow
+            };
+
+            await _db.Destinations.AddAsync(
+                destination, cancellationToken);
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return destination.Id;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Destinations\Commands\DeleteDestinationCommand.cs =====
+
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.States.Commands
+{
+    public record DeleteDestinationCommand(int Id) : IRequest<bool>;
+
+    public class DeleteStateHandler
+        : IRequestHandler<DeleteDestinationCommand, bool>
+    {
+        private readonly IApplicationDbContext dbs;
+
+        public DeleteStateHandler(IApplicationDbContext db)
+        {
+            dbs = db;
+        }
+
+        public async Task<bool> Handle(
+            DeleteDestinationCommand request,
+            CancellationToken cancellationToken)
+        {
+            // 1. Find active state
+            var state = await dbs.States
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.Id && x.IsActive,
+                    cancellationToken);
+
+            if (state == null)
+                return false;
+
+            // 2. Check whether state has cities
+            var hasCities = await dbs.Cities
+                .AnyAsync(
+                    x => x.StateId == request.Id,
+                    cancellationToken);
+
+            if (hasCities)
+                return false;
+
+            // 3. Soft delete
+            state.IsActive = false;
+
+            // 4. Save changes
+            await dbs.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Destinations\Commands\UpdateDestinationCommand.cs =====
+
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Destinations.Queries
+{
+    public class GetDestinationByIdQuery : IRequest<DestinationDto?>
+    {
+        public int Id { get; set; }
+    }
+
+    public class GetDestinationByIdQueryHandler
+        : IRequestHandler<GetDestinationByIdQuery, DestinationDto?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetDestinationByIdQueryHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<DestinationDto?> Handle(
+            GetDestinationByIdQuery request,
+            CancellationToken cancellationToken)
+        {
+            return await _db.Destinations
+                .Where(x => x.Id == request.Id && x.IsActive)
+                .Select(x => new DestinationDto
+                {
+                    Id = x.Id,
+                    CityId = x.CityId,
+                    CityName = x.City != null
+                        ? x.City.CityName : null,
+                    ParentDestinationId = x.ParentDestinationId,
+                    ParentDestinationName = x.Destination != null
+                        ? x.Destination.DestinationName : null,
+                    DestinationName = x.DestinationName,
+                    IsActive = x.IsActive
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Destinations\Queries\GetDestinationByIdQuery.cs =====
+
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.States.Queries
+{
+    public record GetDestinationByIdQuery(int Id)
+        : IRequest<StateDto?>;
+
+    public class GetStateByIdHandler
+        : IRequestHandler<GetDestinationByIdQuery, StateDto?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetStateByIdHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<StateDto?> Handle(
+            GetDestinationByIdQuery request,
+            CancellationToken cancellationToken)
+        {
+            return await _db.States
+                .AsNoTracking()
+                .Where(x => x.Id == request.Id && x.IsActive)
+                .Select(x => new StateDto
+                {
+                    Id = x.Id,
+                    StateCode = x.StateCode,
+                    StateName = x.StateName,
+                    Description = x.Description,
+                    CountryId = x.CountryId,
+                    CountryName = x.Country != null
+                        ? x.Country.CountryName
+                        : null,
+                    IsActive = x.IsActive
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Destinations\Queries\GetDestinationsQuery.cs =====
+
+using Application.Common.Pagination;
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Destinations.Queries
+{
+    public class GetDestinationsQuery : PagedRequest, IRequest<PagedResponse<DestinationDto>>
+    {
+        public int? CityId { get; set; }
+        public int? ParentDestinationId { get; set; }
+        public bool RootOnly { get; set; }
+    }
+
+    public class GetDestinationsQueryHandler
+        : IRequestHandler<GetDestinationsQuery, PagedResponse<DestinationDto>>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetDestinationsQueryHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<PagedResponse<DestinationDto>> Handle(
+            GetDestinationsQuery request,
+            CancellationToken cancellationToken)
+        {
+            var query = _db.Destinations
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .AsQueryable();
+
+            if (request.CityId.HasValue)
+                query = query.Where(x => x.CityId == request.CityId.Value);
+
+            if (request.RootOnly)
+                query = query.Where(x => x.ParentDestinationId == null);
+            else if (request.ParentDestinationId.HasValue)
+                query = query.Where(x =>
+                    x.ParentDestinationId == request.ParentDestinationId.Value);
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = request.Search.Trim();
+
+                query = query.Where(x =>
+                    x.DestinationName != null &&
+                    x.DestinationName.Contains(search));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var pageNumber = request.SafePageNumber;
+            var pageSize = request.SafePageSize;
+
+            var items = await query
+                .OrderBy(x => x.DestinationName)
+                .ThenBy(x => x.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new DestinationDto
+                {
+                    Id = x.Id,
+                    CityId = x.CityId,
+                    CityName = x.City != null
+                        ? x.City.CityName : null,
+                    ParentDestinationId = x.ParentDestinationId,
+                    ParentDestinationName = x.Destination != null
+                        ? x.Destination.DestinationName : null,
+                    DestinationName = x.DestinationName,
+                    IsActive = x.IsActive
+                })
+                .ToListAsync(cancellationToken);
+
+            return new PagedResponse<DestinationDto>(
+                items, totalCount, pageNumber, pageSize);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Request\CityRequest.cs =====
+
+using FluentValidation;
+
+namespace Application.Features.Cities.Commands
+{
+    public class CityRequest
+    {
+        public string? CityCode { get; set; }
+
+        public string CityName { get; set; } = string.Empty;
+
+        public string? Pincode { get; set; }
+
+        public string? Description { get; set; }
+
+        public int StateId { get; set; }
+
+        public decimal Latitude { get; set; }
+
+        public decimal Longitude { get; set; }
+    }
+
+    public class CityRequestValidator : AbstractValidator<CityRequest>
+    {
+        public CityRequestValidator()
+        {
+            RuleFor(x => x.CityName)
+                .NotEmpty()
+                .WithMessage("City name is required.")
+                .MaximumLength(100);
+
+            RuleFor(x => x.CityCode)
+                .MaximumLength(20)
+                .When(x => !string.IsNullOrWhiteSpace(x.CityCode));
+
+            RuleFor(x => x.Pincode)
+                .MaximumLength(10)
+                .When(x => !string.IsNullOrWhiteSpace(x.Pincode));
+
+            RuleFor(x => x.Description)
+                .MaximumLength(500);
+
+            RuleFor(x => x.StateId)
+                .GreaterThan(0)
+                .WithMessage("Please select a valid state.");
+
+            RuleFor(x => x.Latitude)
+                .InclusiveBetween(-90, 90)
+                .WithMessage("Latitude must be between -90 and 90.");
+
+            RuleFor(x => x.Longitude)
+                .InclusiveBetween(-180, 180)
+                .WithMessage("Longitude must be between -180 and 180.");
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Request\CountryRequest.cs =====
+
+using FluentValidation;
+
+namespace Application.Features.Countries.Commands
+{
+    public class CountryRequest
+    {
+        public string CountryCode { get; set; } = string.Empty;
+
+        public string CountryName { get; set; } = string.Empty;
+
+        public string? CurrencyCode { get; set; }
+
+        public string? Description { get; set; }
+    }
+
+    public class CountryRequestValidator : AbstractValidator<CountryRequest>
+    {
+        public CountryRequestValidator()
+        {
+            RuleFor(x => x.CountryCode)
+                .NotEmpty()
+                .WithMessage("Country code is required.")
+                .Length(2, 3)
+                .WithMessage("Country code must be 2 or 3 characters.")
+                .Matches("^[A-Za-z]+$")
+                .WithMessage("Country code must contain only letters.");
+
+            RuleFor(x => x.CountryName)
+                .NotEmpty()
+                .WithMessage("Country name is required.")
+                .MaximumLength(100);
+
+            RuleFor(x => x.CurrencyCode)
+                .MaximumLength(3)
+                .When(x => !string.IsNullOrWhiteSpace(x.CurrencyCode));
+
+            RuleFor(x => x.Description)
+                .MaximumLength(500);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Request\DestinationMediaRequest.cs =====
+
+using FluentValidation;
+
+namespace Application.Features.DestinationMedia.Commands
+{
+    public class DestinationMediaRequest
+    {
+        public int DestinationId { get; set; }
+
+        public string MediaType { get; set; } = string.Empty;
+
+        public string? DestinationName { get; set; }
+
+        public string FilePath { get; set; } = string.Empty;
+
+        public int? DisplayOrder { get; set; }
+    }
+
+    public class DestinationMediaRequestValidator
+        : AbstractValidator<DestinationMediaRequest>
+    {
+        public DestinationMediaRequestValidator()
+        {
+            RuleFor(x => x.DestinationId)
+                .GreaterThan(0)
+                .WithMessage("Please select a valid destination.");
+
+            RuleFor(x => x.MediaType)
+                .NotEmpty()
+                .WithMessage("Media type is required.")
+                .MaximumLength(50);
+
+            RuleFor(x => x.DestinationName)
+                .MaximumLength(150);
+
+            RuleFor(x => x.FilePath)
+                .NotEmpty()
+                .WithMessage("File path is required.")
+                .MaximumLength(2048);
+
+            RuleFor(x => x.DisplayOrder)
+                .GreaterThanOrEqualTo(0)
+                .When(x => x.DisplayOrder.HasValue);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Request\DestinationRequest.cs =====
+
+using FluentValidation;
+
+namespace Application.Features.Destinations.Commands
+{
+    public class DestinationRequest
+    {
+        public int CityId { get; set; }
+
+        public int? ParentDestinationId { get; set; }
+
+        public string DestinationName { get; set; } = string.Empty;
+    }
+
+    public class DestinationRequestValidator
+        : AbstractValidator<DestinationRequest>
+    {
+        public DestinationRequestValidator()
+        {
+            RuleFor(x => x.CityId)
+                .GreaterThan(0)
+                .WithMessage("Please select a valid city.");
+
+            RuleFor(x => x.DestinationName)
+                .NotEmpty()
+                .WithMessage("Destination name is required.")
+                .MaximumLength(150);
+
+            RuleFor(x => x.ParentDestinationId)
+                .GreaterThan(0)
+                .When(x => x.ParentDestinationId.HasValue)
+                .WithMessage("Invalid parent destination ID.");
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\Request\StateRequest.cs =====
+using FluentValidation;
+
+namespace Application.Features.States.Commands
+{
+    public class StateRequest
+    {
+        public string? StateCode { get; set; }
+        public string StateName { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public int CountryId { get; set; }
+    }
+
+    public class StateRequestValidator : AbstractValidator<StateRequest>
+    {
+        public StateRequestValidator()
+        {
+            RuleFor(x => x.CountryId).GreaterThan(0);
+
+            RuleFor(x => x.StateCode)
+                .NotEmpty()
+                .MaximumLength(10)
+                .Matches("^[A-Za-z0-9-]+$")
+                .WithMessage("State code can contain only letters, digits and hyphen.");
+
+            RuleFor(x => x.StateName).NotEmpty().MaximumLength(100);
+            RuleFor(x => x.Description).MaximumLength(500);
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\State\Command\CreateStateCommand.cs =====
+using Application.Interface;
+using Domain.Entity.Model.Master.Geography;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.States.Commands
+{
+    public record CreateStateCommand(StateRequest Data) : IRequest<int?>;
+
+    public class CreateStateHandler : IRequestHandler<CreateStateCommand, int?>
+    {
+        private readonly IApplicationDbContext _db;
+        private readonly IValidator<StateRequest> _validator;
+
+        public CreateStateHandler(IApplicationDbContext db, IValidator<StateRequest> validator)
+        {
+            _db = db;
+            _validator = validator;
+        }
+
+        public async Task<int?> Handle(CreateStateCommand request, CancellationToken cancellationToken)
+        {
+            await _validator.ValidateAndThrowAsync(request.Data, cancellationToken);
+
+            var countryExists = await _db.Countries.AnyAsync(
+                x => x.Id == request.Data.CountryId && x.IsActive, cancellationToken);
+
+            if (!countryExists)
+                throw new ValidationException("Selected country does not exist or is inactive.");
+
+            var stateCode = request.Data.StateCode!.Trim().ToUpperInvariant();
+
+            var exists = await _db.States.AnyAsync(
+                x => x.CountryId == request.Data.CountryId && x.StateCode == stateCode,
+                cancellationToken);
+
+            if (exists)
+                return null;
+
+            var state = new State
+            {
+                StateCode = stateCode,
+                StateName = request.Data.StateName.Trim(),
+                Description = string.IsNullOrWhiteSpace(request.Data.Description)
+                    ? null
+                    : request.Data.Description.Trim(),
+                CountryId = request.Data.CountryId,
+                IsActive = true
+            };
+
+            await _db.States.AddAsync(state, cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return state.Id;
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\State\Command\DeleteStateCommand.cs =====
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.States.Queries
+{
+    public record GetStateByIdQuery(int Id) : IRequest<StateDto?>;
+
+    public class GetStateByIdHandler : IRequestHandler<GetStateByIdQuery, StateDto?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetStateByIdHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<StateDto?> Handle(GetStateByIdQuery request, CancellationToken cancellationToken)
+        {
+            return await _db.States
+                .AsNoTracking()
+                .Where(x => x.Id == request.Id && x.IsActive)
+                .Select(x => new StateDto
+                {
+                    Id = x.Id,
+                    StateCode = x.StateCode,
+                    StateName = x.StateName,
+                    Description = x.Description,
+                    CountryId = x.CountryId,
+                    CountryName = x.Country != null ? x.Country.CountryName : null,
+                    IsActive = x.IsActive
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\State\Command\UpdateStateCommand.cs =====
+using Application.Interface;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.States.Commands
+{
+    public record UpdateStateCommand(int Id, StateRequest Data) : IRequest<bool>;
+
+    public class UpdateStateHandler : IRequestHandler<UpdateStateCommand, bool>
+    {
+        private readonly IApplicationDbContext _db;
+        private readonly IValidator<StateRequest> _validator;
+
+        public UpdateStateHandler(IApplicationDbContext db, IValidator<StateRequest> validator)
+        {
+            _db = db;
+            _validator = validator;
+        }
+
+        public async Task<bool> Handle(UpdateStateCommand request, CancellationToken cancellationToken)
+        {
+            await _validator.ValidateAndThrowAsync(request.Data, cancellationToken);
+
+            var state = await _db.States.FirstOrDefaultAsync(
+                x => x.Id == request.Id && x.IsActive, cancellationToken);
+
+            if (state == null)
+                return false;
+
+            var countryExists = await _db.Countries.AnyAsync(
+                x => x.Id == request.Data.CountryId && x.IsActive, cancellationToken);
+
+            if (!countryExists)
+                throw new ValidationException("Selected country does not exist or is inactive.");
+
+            var stateCode = request.Data.StateCode!.Trim().ToUpperInvariant();
+
+            var duplicate = await _db.States.AnyAsync(
+                x => x.Id != request.Id
+                     && x.CountryId == request.Data.CountryId
+                     && x.StateCode == stateCode,
+                cancellationToken);
+
+            if (duplicate)
+                throw new ValidationException("State code already exists in this country.");
+
+            state.StateCode = stateCode;
+            state.StateName = request.Data.StateName.Trim();
+            state.Description = string.IsNullOrWhiteSpace(request.Data.Description)
+                ? null
+                : request.Data.Description.Trim();
+            state.CountryId = request.Data.CountryId;
+
+            await _db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\State\Queries\GetStateByIdQuery.cs =====
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.States.Queries
+{
+    public record GetStateByIdQuery(int Id) : IRequest<StateDto?>;
+
+    public class GetStateByIdHandler
+        : IRequestHandler<GetStateByIdQuery, StateDto?>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetStateByIdHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<StateDto?> Handle(
+            GetStateByIdQuery request,
+            CancellationToken cancellationToken)
+        {
+            return await _db.States
+                .AsNoTracking()
+                .Where(x => x.Id == request.Id && x.IsActive)
+                .Select(x => new StateDto
+                {
+                    Id = x.Id,
+                    StateCode = x.StateCode,
+                    StateName = x.StateName,
+                    Description = x.Description,
+                    CountryId = x.CountryId,
+                    CountryName = x.Country != null
+                        ? x.Country.CountryName
+                        : null,
+                    IsActive = x.IsActive
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Features\State\Queries\GetStatesQuery.cs =====
+using Application.Common.Pagination;
+using Application.Dtos.Geography;
+using Application.Interface;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.States.Queries
+{
+    public record GetStatesQuery(PagedRequest Request, int? CountryId)
+        : IRequest<PagedResponse<StateDto>>;
+
+    public class GetStatesHandler : IRequestHandler<GetStatesQuery, PagedResponse<StateDto>>
+    {
+        private readonly IApplicationDbContext _db;
+
+        public GetStatesHandler(IApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<PagedResponse<StateDto>> Handle(
+            GetStatesQuery request, CancellationToken cancellationToken)
+        {
+            var paging = request.Request;
+            var query = _db.States.AsNoTracking().Where(x => x.IsActive);
+
+            if (request.CountryId.HasValue)
+                query = query.Where(x => x.CountryId == request.CountryId.Value);
+
+            if (!string.IsNullOrWhiteSpace(paging.Search))
+            {
+                var search = paging.Search.Trim();
+                query = query.Where(x =>
+                    (x.StateName != null && x.StateName.Contains(search)) ||
+                    (x.StateCode != null && x.StateCode.Contains(search)));
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var states = await query
+                .OrderBy(x => x.StateName).ThenBy(x => x.Id)
+                .Skip((paging.PageNumber - 1) * paging.PageSize)
+                .Take(paging.PageSize)
+                .Select(x => new StateDto
+                {
+                    Id = x.Id,
+                    StateCode = x.StateCode,
+                    StateName = x.StateName,
+                    Description = x.Description,
+                    CountryId = x.CountryId,
+                    CountryName = x.Country != null ? x.Country.CountryName : null,
+                    IsActive = x.IsActive
+                })
+                .ToListAsync(cancellationToken);
+
+            return new PagedResponse<StateDto>(states, totalCount, paging.PageNumber, paging.PageSize);
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Interface\Services\IAuthServices.cs =====
+using Application.Common.Model;
+using Application.Dtos.Auth;
+using Domain.Common.ConstrantEnums;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Application.Interface.Services
+{
+    public interface IRegistrationService
+    {
+        Task<OtpSentResponse> StartWithEmailAsync(StartEmailRegistrationRequest request, ClientInfo client, CancellationToken ct);
+        Task<RegistrationTokenResponse> StartWithExternalAsync(StartExternalRegistrationRequest request, ClientInfo client, CancellationToken ct);
+        Task<RegistrationTokenResponse> VerifyOtpAsync(VerifyOtpRequest request, ClientInfo client, CancellationToken ct);
+        Task<AuthResponse> CompleteAsync(CompleteRegistrationRequest request, ClientInfo client, CancellationToken ct);
+    }
+
+    public interface IAuthService
+    {
+        Task<AuthResponse> LoginAsync(LoginRequest request, ClientInfo client, CancellationToken ct);
+        Task<AuthResponse> LoginExternalAsync(ExternalLoginRequest request, ClientInfo client, CancellationToken ct);
+        Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, ClientInfo client, CancellationToken ct);
+        Task LogoutAsync(LogoutRequest request, ClientInfo client, CancellationToken ct);
+        Task LogoutAllAsync(string userId, ClientInfo client, CancellationToken ct);
+        Task<UserSummaryDto> GetCurrentUserAsync(string userId, CancellationToken ct);
+    }
+
+    public interface ITokenService
+    {
+        Task<TokenPair> IssueTokensAsync(ApplicationUser user, IList<string> roles, ClientInfo client, CancellationToken ct);
+        Task<RefreshResult> RotateAsync(string rawRefreshToken, ClientInfo client, CancellationToken ct);
+        Task RevokeAsync(string rawRefreshToken, ClientInfo client, CancellationToken ct);
+        Task RevokeAllForUserAsync(string userId, string reason, ClientInfo client, CancellationToken ct);
+    }
+
+    public interface IExternalTokenValidator
+    {
+        ExternalProvider Provider { get; }
+        Task<ExternalUserInfo> ValidateAsync(string token, CancellationToken ct);
+    }
+
+    public interface IExternalAuthValidator
+    {
+        Task<ExternalUserInfo> ValidateAsync(ExternalProvider provider, string token, CancellationToken ct);
+    }
+
+    public interface IAppEmailSender
+    {
+        Task SendOtpAsync(string toEmail, string otp, int expiryMinutes, CancellationToken ct);
+        Task SendAccountAlreadyExistsAsync(string toEmail, CancellationToken ct);
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Application\Interface\IApplicationDbContext.cs =====
+using Domain.Entity.Model.Master.Geography;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Interface
+{
+    public interface IApplicationDbContext
+    {
+        DbSet<Country> Countries { get; }
+        DbSet<State> States { get; }
+        DbSet<Citys> Cities { get; }
+        DbSet<Destinations> Destinations { get; }
+        DbSet<DestinationMedia> DestinationMedia { get; }
+
+        Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Application\Application.csproj =====
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageReference Include="JWT" Version="12.0.0" />
+    <PackageReference Include="MediatR" Version="15.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.23" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.23">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="9.0.6" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.6" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Domain\Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Common\ResponseMessage\" />
+    <Folder Include="Interface\Repository\" />
+  </ItemGroup>
+
+</Project>
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Common\Constants\AppRoles.cs =====
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Common.Constants
+{
+    public static class AppRoles
+    {
+        public const string SuperAdmin = "SuperAdmin";
+        public const string Admin = "Admin";
+        public const string SupportExecutive = "SupportExecutive";
+        public const string PropertyOwner = "PropertyOwner";
+        public const string PropertyManager = "PropertyManager";
+        public const string Receptionist = "Receptionist";
+        public const string Housekeeping = "Housekeeping";
+        public const string Customer = "Customer";
+
+        public static readonly string[] All =
+        {
+            SuperAdmin, Admin, SupportExecutive, PropertyOwner,
+            PropertyManager, Receptionist, Housekeeping, Customer
+        };
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Common\ConstrantEnums\EnumsFile.cs =====
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Common.ConstrantEnums
+{
+    public enum ApiStausCode
+    {
+        [Description("Created")]
+        Created = 201,
+        [Description("Ok")]
+        Ok = 200,
+        [Description("Forbidden")]
+        Forbidden = 403,
+        [Description("BadRequest")]
+        BadRequest = 400,
+        [Description("UnAuthorized")]
+        UnAuthorized = 401,
+        [Description("NotFound")]
+        NotFound = 404,
+        [Description("Internal Server Error")]
+        InternalServerError = 500,
+        [Description("Not Method Impelmented")]
+        NotMethodImpelmented = 501
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Common\ConstrantEnums\ExternalProvider.cs =====
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Common.ConstrantEnums
+{
+    public enum ExternalProvider
+    {
+        Google = 1,
+        Facebook = 2
+    }
+
+    public enum RegistrationProvider
+    {
+        Email = 1,
+        Google = 2,
+        Facebook = 3
+    }
+
+    public enum Gender
+    {
+        NotSpecified = 0,
+        Male = 1,
+        Female = 2,
+        Other = 3
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Common\BaseDbModel.cs =====
+namespace Domain.Entity.Common
+{
+    public class BaseDbModel
+    {
+        public bool IsActive { get; set; } = true;
+        public DateTime CreateAt { get; set; }
+        public string? CreateBy { get; set; }
+        public DateTime? UpdateAt { get; set; }
+        public string? UpdateBy { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Idnetity\ApplicationUser.cs =====
+using Domain.Entity.Model.User;
+using Microsoft.AspNetCore.Identity;
+
+namespace Domain.Entity.Idnetity
+{
+    public class ApplicationUser : IdentityUser
+    {
+        public bool IsActive { get; set; } = true;
+        public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+        public DateTime? LastLoginAtUtc { get; set; }
+
+        public UserDetails? Details { get; set; }
+
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Authentication\RefreshToken.cs =====
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.Authentication
+{
+    public class RefreshToken 
+    {
+        public long Id { get; set; }
+        public string? UserId { get; set; }
+        [ForeignKey(nameof(UserId))]
+        public ApplicationUser? User { get; set; }
+        public Guid? FamilyId { get; set; }
+        public string TokenHash { get; set; } = default!;
+
+        public DateTime CreatedAtUtc { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+        public DateTime AbsoluteExpiresAtUtc { get; set; }
+        public string? CreatedByIp { get; set; }
+        public string? UserAgent { get; set; }
+        public DateTime? RevokedAtUtc { get; set; }
+        public string? RevokedByIp { get; set; }
+        public string? RevokeReason { get; set; }
+        public string? ReplacedByTokenHash { get; set; }
+        public bool IsRevoked => RevokedAtUtc.HasValue;
+        public bool IsExpired(DateTime nowUtc) => nowUtc >= ExpiresAtUtc;
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Authentication\RegistrationSession.cs =====
+using Domain.Common.ConstrantEnums;
+using Domain.Entity.Common;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.Authentication
+{
+    public class RegistrationSession 
+    {
+        public Guid Id { get; set; }
+        public string Email { get; set; } = default!;
+        public string? NormalizedEmail { get; set; } = default!;
+        public RegistrationProvider Provider { get; set; }
+        public string? ProviderUserId { get; set; }
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? ProfileImageUrl { get; set; }
+
+        public string? OtpHash { get; set; }
+        public DateTime? OtpExpiresAtUtc { get; set; }
+        public int? OtpFailedAttempts { get; set; }
+        public int? OtpSentCount { get; set; }
+        public DateTime? LastOtpSentAtUtc { get; set; }
+
+        public bool IsEmailVerified { get; set; }
+        public DateTime? VerifiedAtUtc { get; set; }
+        public string? RegistrationTokenHash { get; set; }
+        public DateTime? RegistrationTokenExpiresAtUtc { get; set; }
+
+        public DateTime CreatedAtUtc { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+        public DateTime? CompletedAtUtc { get; set; }
+        public string? CreatedByIp { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Master\Geography\Citys.cs =====
+using Domain.Entity.Common;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Domain.Entity.Model.Master.Geography
+{
+    public class Citys : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public string? CityCode { get; set; }
+        public string? CityName { get; set; }
+        public string? Pincode { get; set; }
+        public string? Description { get; set; }
+        public int? StateId { get; set; }
+        [ForeignKey(nameof(StateId))]
+        public State? State { get; set; }
+        public decimal Latitude { get; set; }
+        public decimal Longitude { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Master\Geography\Country.cs =====
+using Domain.Entity.Common;
+using System.ComponentModel.DataAnnotations;
+
+namespace Domain.Entity.Model.Master.Geography
+{
+    public class Country : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public string? CountryCode { get; set; }
+        public string? CountryName { get; set; }
+        public string? CurrencyCode { get; set; }
+        public string? Description { get; set; }
+
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Master\Geography\DestinationMedia.cs =====
+using Domain.Entity.Common;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Domain.Entity.Model.Master.Geography
+{
+    public class DestinationMedia : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public int? DestinationId { get; set; }
+        [ForeignKey(nameof(DestinationId))]
+        public Destinations Destinations { get; set; }
+        public string? MediaType { get; set; }
+        public string? DestinationName { get; set; }
+        public string? FilePath { get; set; }
+        public int? DisplayOrder { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Master\Geography\Destinations.cs =====
+using Domain.Entity.Common;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Domain.Entity.Model.Master.Geography
+{
+    public class Destinations : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public int? CityId { get; set; }
+        [ForeignKey(nameof(CityId))]
+        public Citys City { get; set; }
+        public int? ParentDestinationId { get; set; }
+        [ForeignKey(nameof(ParentDestinationId))]
+        public Destinations? Destination { get; set; }
+        public string? DestinationName { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Master\Geography\State.cs =====
+using Domain.Entity.Common;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Domain.Entity.Model.Master.Geography
+{
+    public class State : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public string? StateCode { get; set; }
+        public string? StateName { get; set; }
+        public string? Description { get; set; }
+        public int? CountryId { get; set; }
+        [ForeignKey(nameof(CountryId))]
+        public Country? Country { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\User\UserAddresses.cs =====
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.Master.Geography;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.User
+{
+    public class UserAddresses : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public string? UserId { get; set; }
+        [ForeignKey(nameof(UserId))]
+        public ApplicationUser User { get; set; }
+
+        public string AddressLine1 { get; set; }
+        public string? AddressLine2 { get; set; }
+        public int? CountryId { get; set; }
+        [ForeignKey(nameof(CountryId))]
+        public Country? Country { get; set; }
+        public int? StateId { get; set; }
+        [ForeignKey(nameof(StateId))]
+        public State? State { get; set; }
+        public int? CityId { get; set; }
+        [ForeignKey(nameof(CityId))]
+        public Citys? City { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\User\UserDetails.cs =====
+using Domain.Common.ConstrantEnums;
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.User
+{
+    public class UserDetails : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public string? UserId { get; set; }
+        [ForeignKey(nameof(UserId))]
+        public ApplicationUser? User { get; set; } 
+
+        public string FirstName { get; set; } = default!;
+        public string LastName { get; set; } = default!;
+        public string? DisplayName { get; set; }
+        public DateOnly? DateOfBirth { get; set; }
+        public Gender Gender { get; set; } = Gender.NotSpecified;
+        public string? ProfileImageUrl { get; set; }
+        public string PreferredLanguage { get; set; } = "en";
+        public string? CountryCode { get; set; }
+        public RegistrationProvider RegistrationSource { get; set; } = RegistrationProvider.Email;
+        public DateTime? TermsAcceptedAtUtc { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Vendor\VendorBankAccounts.cs =====
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.Vendor
+{
+    public class VendorBankAccounts : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public string? UserId { get; set; }
+        [ForeignKey(nameof(UserId))]
+        public ApplicationUser? user { get; set; }
+        public string? AccountHolderName { get; set; }
+        public string? AccountNumberEncrypted { get; set; }
+        public string? IFSCCode { get; set; }
+        public string? BankName { get; set; }
+        public bool? IsPrimaryBankName { get; set; }
+        public bool? IsVerified { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Vendor\VendorCommissionSettings.cs =====
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.Vendor
+{
+    public class VendorCommissionSettings : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public string? UserId { get; set; }
+        [ForeignKey(nameof(UserId))]
+        public ApplicationUser? user { get; set; }
+        public string? CommissionType { get; set; }
+        public decimal? CommissionValue { get; set; }
+        public DateTime? EffectiveFrom { get; set; }
+        public DateTime? EffectiveTo { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Vendor\VendorDocuments.cs =====
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.Vendor
+{
+    public class VendorDocuments : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public string? UserId { get; set; }
+        [ForeignKey(nameof(UserId))]
+        public ApplicationUser? User { get; set; }
+
+        public string? DocumentType { get; set; }
+        public string? FilePath { get; set; }
+        public string? VerificationStatus { get; set; }
+
+        public string? VerifiedBy { get; set; }
+        [ForeignKey(nameof(VerifiedBy))]
+        public ApplicationUser? VerifiedByUser { get; set; }
+
+        public DateTime? VerifiedAt { get; set; }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Entity\Model\Vendor\Vendors.cs =====
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Domain.Entity.Model.Vendor
+{
+    public class Vendors : BaseDbModel
+    {
+        [Key]
+        public int Id { get; set; }
+        public string? userId { get; set; }
+        [ForeignKey(nameof(userId))]
+        public ApplicationUser? user { get; set; }
+        public string? VendorCode { get; set; }
+        public string? VendorName { get; set; }
+        public string? BusinessType { get; set; }
+        public string? GSTNumber { get; set; }
+        public string? ApprovalStatus { get; set; }
+        public string? BusinessAddress { get; set; }
+
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Domain\Domain.csproj =====
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="JWT" Version="12.0.0" />
+    <PackageReference Include="MediatR" Version="15.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.23" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.23">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="9.0.6" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.6" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Entity\Model\Inventory\" />
+    <Folder Include="Entity\Model\Events\" />
+    <Folder Include="Entity\Model\Booking\" />
+    <Folder Include="Entity\Model\Finance\" />
+    <Folder Include="Entity\Model\Marketing\" />
+    <Folder Include="Entity\Model\System\" />
+    <Folder Include="Entity\Model\Support\" />
+    <Folder Include="Entity\Model\Pricing\" />
+    <Folder Include="Entity\Model\Property\" />
+  </ItemGroup>
+
+</Project>
+
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Auth\AuthMapper.cs =====
+using Application.Common.Model;
+using Application.Dtos.Auth;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.User;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Infrastructure.Auth
+{
+
+    internal static class AuthMapper
+    {
+        public static UserSummaryDto ToSummary(ApplicationUser user, UserDetails? details, IEnumerable<string> roles) => new()
+        {
+            Id = user.Id,
+            Email = user.Email ?? string.Empty,
+            FirstName = details?.FirstName,
+            LastName = details?.LastName,
+            DisplayName = details?.DisplayName,
+            ProfileImageUrl = details?.ProfileImageUrl,
+            Roles = roles.ToArray()
+        };
+
+        public static AuthResponse ToAuthResponse(TokenPair tokens, UserSummaryDto user) => new()
+        {
+            AccessToken = tokens.AccessToken,
+            AccessTokenExpiresAtUtc = tokens.AccessTokenExpiresAtUtc,
+            RefreshToken = tokens.RefreshToken,
+            RefreshTokenExpiresAtUtc = tokens.RefreshTokenExpiresAtUtc,
+            User = user
+        };
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Auth\AuthService.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Model;
+using Application.Common.SystemMessage;
+using Application.Dtos.Auth;
+using Application.Interface.Services;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.User;
+using Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Auth;
+
+public sealed class AuthService : IAuthService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ITokenService _tokens;
+    private readonly IExternalAuthValidator _external;
+    private readonly TimeProvider _time;
+
+    public AuthService(
+        ApplicationDbContext db,
+        UserManager<ApplicationUser> userManager,
+        ITokenService tokens,
+        IExternalAuthValidator external,
+        TimeProvider time)
+    {
+        _db = db;
+        _userManager = userManager;
+        _tokens = tokens;
+        _external = external;
+        _time = time;
+    }
+
+    public async Task<AuthResponse> LoginAsync(LoginRequest request, ClientInfo client, CancellationToken ct)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+
+        if (user is null)
+        {
+            _userManager.PasswordHasher.HashPassword(new ApplicationUser(), request.Password);
+            throw new UnauthorizedException(AppMessages.InvalidCredentials);
+        }
+
+        if (await _userManager.IsLockedOutAsync(user))
+            throw new AppException(AppMessages.AccountLocked, 423);
+
+        if (!await _userManager.CheckPasswordAsync(user, request.Password))
+        {
+            await _userManager.AccessFailedAsync(user);
+            throw new UnauthorizedException(AppMessages.InvalidCredentials);
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
+        EnsureUsable(user);
+
+        return await SignInAsync(user, client, ct);
+    }
+
+    public async Task<AuthResponse> LoginExternalAsync(ExternalLoginRequest request, ClientInfo client, CancellationToken ct)
+    {
+        var info = await _external.ValidateAsync(request.Provider, request.Token, ct);
+
+        var user = await _userManager.FindByLoginAsync(request.Provider.ToString(), info.ProviderUserId);
+        if (user is null)
+        {
+            if (await _userManager.FindByEmailAsync(info.Email) is not null)
+                throw new ConflictException(AppMessages.ExternalEmailUsesPassword);
+
+            throw new NotFoundException(AppMessages.ExternalNotRegistered);
+        }
+
+        if (await _userManager.IsLockedOutAsync(user))
+            throw new AppException(AppMessages.AccountLocked, 423);
+
+        EnsureUsable(user);
+        return await SignInAsync(user, client, ct);
+    }
+
+    public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, ClientInfo client, CancellationToken ct)
+    {
+        var result = await _tokens.RotateAsync(request.RefreshToken, client, ct);
+        var details = await GetDetailsAsync(result.User.Id, ct);
+        return AuthMapper.ToAuthResponse(result.Tokens, AuthMapper.ToSummary(result.User, details, result.Roles));
+    }
+
+    public Task LogoutAsync(LogoutRequest request, ClientInfo client, CancellationToken ct) =>
+        _tokens.RevokeAsync(request.RefreshToken, client, ct);
+
+    public Task LogoutAllAsync(string userId, ClientInfo client, CancellationToken ct) =>
+        _tokens.RevokeAllForUserAsync(userId, RevokeReasons.LoggedOutAll, client, ct);
+
+    public async Task<UserSummaryDto> GetCurrentUserAsync(string userId, CancellationToken ct)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null || !user.IsActive)
+            throw new UnauthorizedException(AppMessages.Unauthorized);
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var details = await GetDetailsAsync(user.Id, ct);
+        return AuthMapper.ToSummary(user, details, roles);
+    }
+
+    private async Task<AuthResponse> SignInAsync(ApplicationUser user, ClientInfo client, CancellationToken ct)
+    {
+        user.LastLoginAtUtc = _time.GetUtcNow().UtcDateTime;
+        await _userManager.UpdateAsync(user);
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var details = await GetDetailsAsync(user.Id, ct);
+        var tokens = await _tokens.IssueTokensAsync(user, roles, client, ct);
+
+        return AuthMapper.ToAuthResponse(tokens, AuthMapper.ToSummary(user, details, roles));
+    }
+
+    private static void EnsureUsable(ApplicationUser user)
+    {
+        if (!user.IsActive || !user.EmailConfirmed)
+            throw new AppException(AppMessages.AccountDisabled, 403);
+    }
+
+    private Task<UserDetails?> GetDetailsAsync(string userId, CancellationToken ct) =>
+        _db.UserDetails.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == userId, ct);
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Auth\RegistrationService.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Model;
+using Application.Common.Options;
+using Application.Common.SystemMessage;
+using Application.Dtos.Auth;
+using Application.Interface.Services;
+using Domain.Common.Constants;
+using Domain.Common.ConstrantEnums;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.Authentication;
+using Domain.Entity.Model.User;
+using Infrastructure.Persistence;
+using Infrastructure.Security;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Infrastructure.Auth;
+
+public sealed class RegistrationService : IRegistrationService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IExternalAuthValidator _external;
+    private readonly IAppEmailSender _email;
+    private readonly ITokenService _tokens;
+    private readonly OtpHasher _otpHasher;
+    private readonly RegistrationSettings _settings;
+    private readonly TimeProvider _time;
+    private readonly ILogger<RegistrationService> _logger;
+
+    public RegistrationService(
+        ApplicationDbContext db,
+        UserManager<ApplicationUser> userManager,
+        IExternalAuthValidator external,
+        IAppEmailSender email,
+        ITokenService tokens,
+        OtpHasher otpHasher,
+        IOptions<RegistrationSettings> settings,
+        TimeProvider time,
+        ILogger<RegistrationService> logger)
+    {
+        _db = db;
+        _userManager = userManager;
+        _external = external;
+        _email = email;
+        _tokens = tokens;
+        _otpHasher = otpHasher;
+        _settings = settings.Value;
+        _time = time;
+        _logger = logger;
+    }
+
+    // ===================== STEP 1a: email + OTP
+
+    public async Task<OtpSentResponse> StartWithEmailAsync(StartEmailRegistrationRequest request, ClientInfo client, CancellationToken ct)
+    {
+        var email = NormalizeEmail(request.Email);
+        var normalized = email.ToUpperInvariant();
+        var now = Now();
+
+        var response = new OtpSentResponse
+        {
+            Message = AppMessages.OtpSentGeneric,
+            ResendAfterSeconds = _settings.ResendCooldownSeconds,
+            OtpExpiresInSeconds = _settings.OtpExpiryMinutes * 60
+        };
+
+        if (await _userManager.FindByEmailAsync(email) is not null)
+        {
+            await _email.SendAccountAlreadyExistsAsync(email, ct);
+            return response;
+        }
+
+        var session = await _db.RegistrationSessions
+            .Where(x => x.NormalizedEmail == normalized
+                        && x.Provider == RegistrationProvider.Email
+                        && !x.IsEmailVerified
+                        && x.CompletedAtUtc == null
+                        && x.ExpiresAtUtc > now)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .FirstOrDefaultAsync(ct);
+
+        if (session is null)
+        {
+            session = new RegistrationSession
+            {
+                Id = Guid.NewGuid(),
+                Email = email,
+                NormalizedEmail = normalized,
+                Provider = RegistrationProvider.Email,
+                CreatedAtUtc = now,
+                ExpiresAtUtc = now.AddMinutes(_settings.SessionMinutes),
+                CreatedByIp = client.IpAddress
+            };
+            _db.RegistrationSessions.Add(session);
+        }
+        else
+        {
+            if (session.LastOtpSentAtUtc is { } last && (now - last).TotalSeconds < _settings.ResendCooldownSeconds)
+                return response;
+
+            if (session.OtpSentCount >= _settings.MaxOtpSendsPerSession)
+                return response;
+        }
+
+        var otp = TokenCrypto.GenerateOtp();
+        session.OtpHash = _otpHasher.HashOtp(session.Id, otp);
+        session.OtpExpiresAtUtc = now.AddMinutes(_settings.OtpExpiryMinutes);
+        session.OtpFailedAttempts = 0;
+        session.OtpSentCount++;
+        session.LastOtpSentAtUtc = now;
+
+        await _db.SaveChangesAsync(ct);
+        await _email.SendOtpAsync(email, otp, _settings.OtpExpiryMinutes, ct);
+
+        return response;
+    }
+
+    // ===================== STEP 1b: Google / Facebook
+
+    public async Task<RegistrationTokenResponse> StartWithExternalAsync(StartExternalRegistrationRequest request, ClientInfo client, CancellationToken ct)
+    {
+        var info = await _external.ValidateAsync(request.Provider, request.Token, ct);
+        var email = NormalizeEmail(info.Email);
+        var loginProvider = request.Provider.ToString();
+
+        if (await _userManager.FindByLoginAsync(loginProvider, info.ProviderUserId) is not null
+            || await _userManager.FindByEmailAsync(email) is not null)
+        {
+            throw new ConflictException(AppMessages.EmailAlreadyExists);
+        }
+
+        var now = Now();
+        var rawToken = TokenCrypto.GenerateToken();
+        var provider = request.Provider == ExternalProvider.Google ? RegistrationProvider.Google : RegistrationProvider.Facebook;
+
+        var session = new RegistrationSession
+        {
+            Id = Guid.NewGuid(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            Provider = provider,
+            ProviderUserId = info.ProviderUserId,
+            FirstName = Truncate(info.FirstName, 100),
+            LastName = Truncate(info.LastName, 100),
+            ProfileImageUrl = SafeHttpsUrl(info.PictureUrl),
+            IsEmailVerified = true,
+            VerifiedAtUtc = now,
+            RegistrationTokenHash = TokenCrypto.Sha256(rawToken),
+            RegistrationTokenExpiresAtUtc = now.AddMinutes(_settings.RegistrationTokenMinutes),
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.AddMinutes(_settings.SessionMinutes),
+            CreatedByIp = client.IpAddress
+        };
+
+        _db.RegistrationSessions.Add(session);
+        await _db.SaveChangesAsync(ct);
+
+        return BuildTokenResponse(session, rawToken, requiresPassword: false);
+    }
+
+    // ===================== STEP 2: verify OTP
+
+    public async Task<RegistrationTokenResponse> VerifyOtpAsync(VerifyOtpRequest request, ClientInfo client, CancellationToken ct)
+    {
+        var email = NormalizeEmail(request.Email);
+        var normalized = email.ToUpperInvariant();
+        var now = Now();
+
+        var session = await _db.RegistrationSessions
+            .AsNoTracking()
+            .Where(x => x.NormalizedEmail == normalized
+                        && x.Provider == RegistrationProvider.Email
+                        && !x.IsEmailVerified
+                        && x.CompletedAtUtc == null
+                        && x.ExpiresAtUtc > now)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .FirstOrDefaultAsync(ct);
+
+        if (session is null
+            || session.OtpHash is null
+            || session.OtpExpiresAtUtc is null
+            || session.OtpExpiresAtUtc <= now)
+        {
+            throw new AppException(AppMessages.InvalidOrExpiredOtp, 400);
+        }
+
+        var maxAttempts = _settings.MaxOtpVerifyAttempts;
+        var reserved = await _db.RegistrationSessions
+            .Where(x => x.Id == session.Id && x.OtpFailedAttempts < maxAttempts)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.OtpFailedAttempts, x => x.OtpFailedAttempts + 1), ct);
+
+        if (reserved == 0)
+            throw new AppException(AppMessages.InvalidOrExpiredOtp, 400);
+
+        var submittedHash = _otpHasher.HashOtp(session.Id, request.Otp);
+        if (!OtpHasher.FixedTimeEquals(session.OtpHash, submittedHash))
+        {
+            _logger.LogWarning("Wrong registration OTP. Session: {Session}, Ip: {Ip}", session.Id, client.IpAddress);
+            throw new AppException(AppMessages.InvalidOrExpiredOtp, 400);
+        }
+
+        var rawToken = TokenCrypto.GenerateToken();
+        var tokenHash = TokenCrypto.Sha256(rawToken);
+        var tokenExpiry = now.AddMinutes(_settings.RegistrationTokenMinutes);
+        if (tokenExpiry > session.ExpiresAtUtc) tokenExpiry = session.ExpiresAtUtc;
+        var currentOtpHash = session.OtpHash;
+
+        var verified = await _db.RegistrationSessions
+            .Where(x => x.Id == session.Id && !x.IsEmailVerified && x.OtpHash == currentOtpHash)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.IsEmailVerified, true)
+                .SetProperty(x => x.VerifiedAtUtc, (DateTime?)now)
+                .SetProperty(x => x.RegistrationTokenHash, tokenHash)
+                .SetProperty(x => x.RegistrationTokenExpiresAtUtc, (DateTime?)tokenExpiry)
+                .SetProperty(x => x.OtpHash, (string?)null)
+                .SetProperty(x => x.OtpExpiresAtUtc, (DateTime?)null), ct);
+
+        if (verified == 0)
+            throw new AppException(AppMessages.InvalidOrExpiredOtp, 400);
+
+        return new RegistrationTokenResponse
+        {
+            RegistrationToken = rawToken,
+            ExpiresInSeconds = (int)(tokenExpiry - now).TotalSeconds,
+            Email = session.Email,
+            Provider = RegistrationProvider.Email.ToString(),
+            RequiresPassword = true
+        };
+    }
+
+    // ===================== STEP 3: complete
+
+    public async Task<AuthResponse> CompleteAsync(CompleteRegistrationRequest request, ClientInfo client, CancellationToken ct)
+    {
+        if (!request.AcceptTerms)
+            throw new AppException(AppMessages.TermsNotAccepted, 400);
+
+        var now = Now();
+        var tokenHash = TokenCrypto.Sha256(request.RegistrationToken);
+
+        var session = await _db.RegistrationSessions
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.RegistrationTokenHash == tokenHash, ct);
+
+        if (session is null
+            || !session.IsEmailVerified
+            || session.CompletedAtUtc is not null
+            || session.RegistrationTokenExpiresAtUtc is null
+            || session.RegistrationTokenExpiresAtUtc <= now
+            || session.ExpiresAtUtc <= now)
+        {
+            throw new AppException(AppMessages.InvalidRegistrationToken, 400);
+        }
+
+        var isEmailRegistration = session.Provider == RegistrationProvider.Email;
+        if (isEmailRegistration)
+        {
+            if (string.IsNullOrEmpty(request.Password))
+                throw new AppException(AppMessages.PasswordRequired, 400);
+            if (!string.Equals(request.Password, request.ConfirmPassword, StringComparison.Ordinal))
+                throw new AppException(AppMessages.PasswordMismatch, 400);
+        }
+        else if (!string.IsNullOrEmpty(request.Password))
+        {
+            throw new AppException(AppMessages.PasswordNotAllowedForSocial, 400);
+        }
+
+        if (request.DateOfBirth is { } dob)
+        {
+            var today = DateOnly.FromDateTime(now);
+            if (dob > today || dob < today.AddYears(-120))
+                throw new AppException(AppMessages.InvalidDateOfBirth, 400);
+        }
+
+        ApplicationUser user;
+        UserDetails details;
+        IList<string> roles;
+
+        await using (var tx = await _db.Database.BeginTransactionAsync(ct))
+        {
+            var claimed = await _db.RegistrationSessions
+                .Where(x => x.Id == session.Id && x.CompletedAtUtc == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.CompletedAtUtc, (DateTime?)now)
+                    .SetProperty(x => x.RegistrationTokenHash, (string?)null), ct);
+
+            if (claimed == 0)
+                throw new ConflictException(AppMessages.RegistrationAlreadyCompleted);
+
+            user = new ApplicationUser
+            {
+                UserName = session.Email,
+                Email = session.Email,
+                EmailConfirmed = true,
+                PhoneNumber = request.PhoneNumber,
+                IsActive = true,
+                CreatedAtUtc = now
+            };
+
+            var createResult = isEmailRegistration
+                ? await _userManager.CreateAsync(user, request.Password!)
+                : await _userManager.CreateAsync(user);
+            ThrowIfFailed(createResult, "User creation");
+
+            ThrowIfFailed(await _userManager.AddToRoleAsync(user, AppRoles.Customer), "Role assignment");
+
+            if (!isEmailRegistration)
+            {
+                var loginInfo = new UserLoginInfo(session.Provider.ToString(), session.ProviderUserId!, session.Provider.ToString());
+                ThrowIfFailed(await _userManager.AddLoginAsync(user, loginInfo), "Linking social login");
+            }
+
+            var firstName = request.FirstName.Trim();
+            var lastName = request.LastName.Trim();
+
+            details = new UserDetails
+            {
+                UserId = user.Id,
+                FirstName = firstName,
+                LastName = lastName,
+                DisplayName = $"{firstName} {lastName}",
+                DateOfBirth = request.DateOfBirth,
+                Gender = request.Gender ?? Gender.NotSpecified,
+                ProfileImageUrl = session.ProfileImageUrl,
+                PreferredLanguage = request.PreferredLanguage ?? "en",
+                CountryCode = request.CountryCode?.ToUpperInvariant(),
+                RegistrationSource = session.Provider,
+                TermsAcceptedAtUtc = now,
+                IsActive = true
+            };
+            _db.UserDetails.Add(details);
+            await _db.SaveChangesAsync(ct);
+
+            await tx.CommitAsync(ct);
+            roles = new List<string> { AppRoles.Customer };
+        }
+
+        _logger.LogInformation("User registered. UserId: {UserId}, Source: {Source}", user.Id, session.Provider);
+
+        var tokens = await _tokens.IssueTokensAsync(user, roles, client, ct);
+        return AuthMapper.ToAuthResponse(tokens, AuthMapper.ToSummary(user, details, roles));
+    }
+
+    // ===================== helpers
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+    private RegistrationTokenResponse BuildTokenResponse(RegistrationSession session, string rawToken, bool requiresPassword) => new()
+    {
+        RegistrationToken = rawToken,
+        ExpiresInSeconds = _settings.RegistrationTokenMinutes * 60,
+        Email = session.Email,
+        Provider = session.Provider.ToString(),
+        RequiresPassword = requiresPassword,
+        FirstName = session.FirstName,
+        LastName = session.LastName,
+        ProfileImageUrl = session.ProfileImageUrl
+    };
+
+    private static void ThrowIfFailed(IdentityResult result, string step)
+    {
+        if (result.Succeeded) return;
+
+        if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
+            throw new ConflictException(AppMessages.EmailAlreadyExists);
+
+        var passwordErrors = result.Errors.Where(e => e.Code.StartsWith("Password", StringComparison.Ordinal)).ToList();
+        if (passwordErrors.Count > 0)
+            throw new AppException(string.Join(" ", passwordErrors.Select(e => e.Description)), 400);
+
+        throw new InvalidOperationException($"{step} failed: " + string.Join(", ", result.Errors.Select(e => e.Code)));
+    }
+
+    private static string? Truncate(string? value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null : (value.Length <= max ? value.Trim() : value[..max].Trim());
+
+    private static string? SafeHttpsUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && url!.Length <= 2048 ? url : null;
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Auth\TokenService.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Model;
+using Application.Common.Options;
+using Application.Common.SystemMessage;
+using Application.Interface.Services;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.Authentication;
+using Infrastructure.Persistence;
+using Infrastructure.Security;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+
+namespace Infrastructure.Auth;
+
+public sealed class TokenService : ITokenService
+{
+    private const int RotationGraceSeconds = 10;
+
+    private readonly ApplicationDbContext _db;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly JwtSettings _jwt;
+    private readonly SymmetricSecurityKey _signingKey;
+    private readonly TimeProvider _time;
+    private readonly ILogger<TokenService> _logger;
+    private readonly JsonWebTokenHandler _handler = new();
+
+    public TokenService(
+        ApplicationDbContext db,
+        UserManager<ApplicationUser> userManager,
+        IOptions<JwtSettings> jwt,
+        TimeProvider time,
+        ILogger<TokenService> logger)
+    {
+        _db = db;
+        _userManager = userManager;
+        _jwt = jwt.Value;
+        _time = time;
+        _logger = logger;
+        _signingKey = new SymmetricSecurityKey(_jwt.GetSigningKeyBytes());
+    }
+
+    public async Task<TokenPair> IssueTokensAsync(ApplicationUser user, IList<string> roles, ClientInfo client, CancellationToken ct)
+    {
+        var now = Now();
+        var absoluteExpiry = now.AddDays(_jwt.RefreshTokenAbsoluteDays);
+        var (rawRefresh, entity) = CreateRefreshToken(user.Id, Guid.NewGuid(), now, absoluteExpiry, client);
+
+        _db.RefreshTokens.Add(entity);
+        await _db.SaveChangesAsync(ct);
+
+        var (access, accessExpiry) = CreateAccessToken(user, roles, now);
+        return new TokenPair(access, accessExpiry, rawRefresh, entity.ExpiresAtUtc);
+    }
+
+    public async Task<RefreshResult> RotateAsync(string rawRefreshToken, ClientInfo client, CancellationToken ct)
+    {
+        var now = Now();
+        var hash = TokenCrypto.Sha256(rawRefreshToken);
+
+        var existing = await _db.RefreshTokens
+            .AsNoTracking()
+            .Include(x => x.User)
+            .SingleOrDefaultAsync(x => x.TokenHash == hash, ct);
+
+        if (existing is null)
+            throw new UnauthorizedException(AppMessages.InvalidRefreshToken);
+
+        if (existing.IsRevoked)
+        {
+            var insideGrace = existing.RevokeReason == RevokeReasons.Rotated
+                              && existing.RevokedAtUtc!.Value.AddSeconds(RotationGraceSeconds) > now;
+
+            if (!insideGrace)
+            {
+                await RevokeFamilyAsync(existing.FamilyId.Value, RevokeReasons.ReuseDetected, client, now, ct);
+                _logger.LogWarning("Refresh token reuse detected. UserId: {UserId}, Family: {Family}, Ip: {Ip}",
+                    existing.UserId, existing.FamilyId, client.IpAddress);
+            }
+
+            throw new UnauthorizedException(AppMessages.InvalidRefreshToken);
+        }
+
+        if (existing.IsExpired(now) || now >= existing.AbsoluteExpiresAtUtc)
+            throw new UnauthorizedException(AppMessages.InvalidRefreshToken);
+
+        var user = existing.User;
+        if (!user.IsActive || await _userManager.IsLockedOutAsync(user))
+        {
+            await RevokeFamilyAsync(existing.FamilyId.Value, RevokeReasons.UserDisabled, client, now, ct);
+            throw new UnauthorizedException(AppMessages.InvalidRefreshToken);
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var (rawRefresh, newEntity) = CreateRefreshToken(user.Id, existing.FamilyId.Value, now, existing.AbsoluteExpiresAtUtc, client);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+        var claimed = await _db.RefreshTokens
+            .Where(x => x.Id == existing.Id && x.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.RevokedAtUtc, (DateTime?)now)
+                .SetProperty(x => x.RevokedByIp, client.IpAddress)
+                .SetProperty(x => x.RevokeReason, RevokeReasons.Rotated)
+                .SetProperty(x => x.ReplacedByTokenHash, newEntity.TokenHash), ct);
+
+        if (claimed == 0)
+            throw new UnauthorizedException(AppMessages.InvalidRefreshToken);
+
+        _db.RefreshTokens.Add(newEntity);
+        await _db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        var (access, accessExpiry) = CreateAccessToken(user, roles, now);
+        return new RefreshResult(user, roles, new TokenPair(access, accessExpiry, rawRefresh, newEntity.ExpiresAtUtc));
+    }
+
+    public async Task RevokeAsync(string rawRefreshToken, ClientInfo client, CancellationToken ct)
+    {
+        var hash = TokenCrypto.Sha256(rawRefreshToken);
+        var familyId = await _db.RefreshTokens
+            .Where(x => x.TokenHash == hash)
+            .Select(x => (Guid?)x.FamilyId)
+            .FirstOrDefaultAsync(ct);
+
+        if (familyId is null) return;
+
+        await RevokeFamilyAsync(familyId.Value, RevokeReasons.LoggedOut, client, Now(), ct);
+    }
+
+    public async Task RevokeAllForUserAsync(string userId, string reason, ClientInfo client, CancellationToken ct)
+    {
+        var now = Now();
+        await _db.RefreshTokens
+            .Where(x => x.UserId == userId && x.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.RevokedAtUtc, (DateTime?)now)
+                .SetProperty(x => x.RevokedByIp, client.IpAddress)
+                .SetProperty(x => x.RevokeReason, reason), ct);
+    }
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    private Task<int> RevokeFamilyAsync(Guid familyId, string reason, ClientInfo client, DateTime now, CancellationToken ct) =>
+        _db.RefreshTokens
+            .Where(x => x.FamilyId == familyId && x.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.RevokedAtUtc, (DateTime?)now)
+                .SetProperty(x => x.RevokedByIp, client.IpAddress)
+                .SetProperty(x => x.RevokeReason, reason), ct);
+
+    private (string Raw, RefreshToken Entity) CreateRefreshToken(
+        string userId, Guid familyId, DateTime now, DateTime absoluteExpiry, ClientInfo client)
+    {
+        var raw = TokenCrypto.GenerateToken(64);
+        var slidingExpiry = now.AddDays(_jwt.RefreshTokenDays);
+
+        var entity = new RefreshToken
+        {
+            UserId = userId,
+            FamilyId = familyId,
+            TokenHash = TokenCrypto.Sha256(raw),
+            CreatedAtUtc = now,
+            ExpiresAtUtc = slidingExpiry < absoluteExpiry ? slidingExpiry : absoluteExpiry,
+            AbsoluteExpiresAtUtc = absoluteExpiry,
+            CreatedByIp = client.IpAddress,
+            UserAgent = Truncate(client.UserAgent, 256)
+        };
+
+        return (raw, entity);
+    }
+
+    private (string Token, DateTime ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, DateTime now)
+    {
+        var expires = now.AddMinutes(_jwt.AccessTokenMinutes);
+
+        var claims = new List<Claim>
+        {
+            new("sub", user.Id),
+            new("jti", Guid.NewGuid().ToString("N")),
+            new("email", user.Email ?? string.Empty)
+        };
+        claims.AddRange(roles.Select(r => new Claim("role", r)));
+
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity(claims),
+            Issuer = _jwt.Issuer,
+            Audience = _jwt.Audience,
+            NotBefore = now,
+            IssuedAt = now,
+            Expires = expires,
+            SigningCredentials = new SigningCredentials(_signingKey, SecurityAlgorithms.HmacSha256)
+        };
+
+        return (_handler.CreateToken(descriptor), expires);
+    }
+
+    private static string? Truncate(string? value, int max) =>
+        value is null ? null : (value.Length <= max ? value : value[..max]);
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\BackgroundJobs\AuthCleanupService.cs =====
+using Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace Infrastructure.BackgroundJobs;
+
+public sealed class AuthCleanupService : BackgroundService
+{
+    private readonly IServiceScopeFactory _scopes;
+    private readonly ILogger<AuthCleanupService> _logger;
+
+    public AuthCleanupService(IServiceScopeFactory scopes, ILogger<AuthCleanupService> logger)
+    {
+        _scopes = scopes;
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(6));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                try
+                {
+                    using var scope = _scopes.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    var now = DateTime.UtcNow;
+
+                    var sessions = await db.RegistrationSessions
+                        .Where(x => x.ExpiresAtUtc < now.AddDays(-1))
+                        .ExecuteDeleteAsync(stoppingToken);
+
+                    var tokens = await db.RefreshTokens
+                        .Where(x => x.AbsoluteExpiresAtUtc < now.AddDays(-7)
+                                    || (x.RevokedAtUtc != null && x.RevokedAtUtc < now.AddDays(-30)))
+                        .ExecuteDeleteAsync(stoppingToken);
+
+                    _logger.LogInformation("Auth cleanup removed {Sessions} sessions and {Tokens} refresh tokens.", sessions, tokens);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "Auth cleanup failed.");
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Emailing\ConsoleEmailSender.cs =====
+using Application.Interface.Services;
+using Microsoft.Extensions.Logging;
+
+namespace Infrastructure.Emailing;
+
+public sealed class ConsoleEmailSender : IAppEmailSender
+{
+    private readonly ILogger<ConsoleEmailSender> _logger;
+
+    public ConsoleEmailSender(ILogger<ConsoleEmailSender> logger)
+    {
+        _logger = logger;
+    }
+
+    public Task SendOtpAsync(string toEmail, string otp, int expiryMinutes, CancellationToken ct)
+    {
+        _logger.LogWarning("[DEV EMAIL] OTP for {Email}: {Otp} (valid {Minutes} min)", toEmail, otp, expiryMinutes);
+        return Task.CompletedTask;
+    }
+
+    public Task SendAccountAlreadyExistsAsync(string toEmail, CancellationToken ct)
+    {
+        _logger.LogWarning("[DEV EMAIL] 'Account already exists' notice for {Email}", toEmail);
+        return Task.CompletedTask;
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Emailing\SmtpEmailSender.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Options;
+using Application.Common.SystemMessage;
+using Application.Interface.Services;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using MimeKit;
+
+namespace Infrastructure.Emailing;
+
+public sealed class SmtpEmailSender : IAppEmailSender
+{
+    private readonly EmailSettings _settings;
+    private readonly ILogger<SmtpEmailSender> _logger;
+
+    public SmtpEmailSender(IOptions<EmailSettings> settings, ILogger<SmtpEmailSender> logger)
+    {
+        _settings = settings.Value;
+        _logger = logger;
+    }
+
+    public Task SendOtpAsync(string toEmail, string otp, int expiryMinutes, CancellationToken ct)
+    {
+        var text = $"Your RaahiTrip verification code is {otp}. It expires in {expiryMinutes} minutes. " +
+                   "Never share this code with anyone. If you did not request it, ignore this email.";
+        var html = $"<p>Your RaahiTrip verification code is:</p>" +
+                   $"<p style=\"font-size:28px;letter-spacing:6px;font-weight:bold\">{otp}</p>" +
+                   $"<p>It expires in {expiryMinutes} minutes. Never share this code with anyone.<br/>" +
+                   "If you did not request it, you can safely ignore this email.</p>";
+
+        return SendAsync(toEmail, "Your RaahiTrip verification code", text, html, ct);
+    }
+
+    public Task SendAccountAlreadyExistsAsync(string toEmail, CancellationToken ct)
+    {
+        const string text = "Someone tried to register a RaahiTrip account with this email, but an account already exists. " +
+                            "If it was you, please log in instead. If it was not you, you can ignore this email.";
+        const string html = "<p>Someone tried to register a RaahiTrip account with this email, but an account already exists.</p>" +
+                            "<p>If it was you, please log in instead. If it was not you, you can ignore this email.</p>";
+
+        return SendAsync(toEmail, "RaahiTrip account already exists", text, html, ct);
+    }
+
+    private async Task SendAsync(string toEmail, string subject, string textBody, string htmlBody, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_settings.Host) || string.IsNullOrWhiteSpace(_settings.FromAddress))
+        {
+            _logger.LogError("SMTP is not configured (Email:Host / Email:FromAddress).");
+            throw new AppException(AppMessages.EmailSendFailed, 503);
+        }
+
+        try
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromAddress));
+            message.To.Add(MailboxAddress.Parse(toEmail));
+            message.Subject = subject;
+            message.Body = new BodyBuilder { TextBody = textBody, HtmlBody = htmlBody }.ToMessageBody();
+
+            using var client = new SmtpClient();
+            await client.ConnectAsync(_settings.Host, _settings.Port,
+                _settings.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.SslOnConnect, ct);
+
+            if (!string.IsNullOrEmpty(_settings.Username))
+                await client.AuthenticateAsync(_settings.Username, _settings.Password, ct);
+
+            await client.SendAsync(message, ct);
+            await client.DisconnectAsync(true, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Failed to send email with subject '{Subject}'.", subject);
+            throw new AppException(AppMessages.EmailSendFailed, 503);
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\ExternalAuth\ExternalAuthValidator.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Model;
+using Application.Interface.Services;
+using Domain.Common.ConstrantEnums;
+
+namespace Infrastructure.ExternalAuth;
+
+public sealed class ExternalAuthValidator : IExternalAuthValidator
+{
+    private readonly IReadOnlyDictionary<ExternalProvider, IExternalTokenValidator> _validators;
+
+    public ExternalAuthValidator(IEnumerable<IExternalTokenValidator> validators)
+    {
+        _validators = validators.ToDictionary(v => v.Provider);
+    }
+
+    public Task<ExternalUserInfo> ValidateAsync(ExternalProvider provider, string token, CancellationToken ct)
+    {
+        if (!_validators.TryGetValue(provider, out var validator))
+            throw new AppException("Unsupported login provider.", 400);
+
+        return validator.ValidateAsync(token, ct);
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\ExternalAuth\FacebookTokenValidator.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Model;
+using Application.Common.Options;
+using Application.Common.SystemMessage;
+using Application.Interface.Services;
+using Domain.Common.ConstrantEnums;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
+
+namespace Infrastructure.ExternalAuth;
+
+public sealed class FacebookTokenValidator : IExternalTokenValidator
+{
+    private readonly HttpClient _http;
+    private readonly FacebookAuthSettings _settings;
+
+    public FacebookTokenValidator(HttpClient http, IOptions<FacebookAuthSettings> settings)
+    {
+        _http = http;
+        _settings = settings.Value;
+    }
+
+    public ExternalProvider Provider => ExternalProvider.Facebook;
+
+    public async Task<ExternalUserInfo> ValidateAsync(string token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_settings.AppId) || string.IsNullOrWhiteSpace(_settings.AppSecret))
+            throw new AppException("Facebook sign-in is not configured.", 503);
+
+        try
+        {
+            var version = _settings.GraphApiVersion.Trim('/');
+            var appAccessToken = $"{_settings.AppId}|{_settings.AppSecret}";
+
+            var debugUrl = $"{version}/debug_token?input_token={Uri.EscapeDataString(token)}&access_token={Uri.EscapeDataString(appAccessToken)}";
+            using var debugResponse = await _http.GetAsync(debugUrl, ct);
+            if (!debugResponse.IsSuccessStatusCode)
+                throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+
+            using var debugDoc = await JsonDocument.ParseAsync(await debugResponse.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            if (!debugDoc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
+                throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+
+            var isValid = data.TryGetProperty("is_valid", out var validProp) && validProp.ValueKind == JsonValueKind.True;
+            var appId = ReadString(data, "app_id");
+            var userId = ReadString(data, "user_id");
+
+            if (!isValid || string.IsNullOrEmpty(userId) || !string.Equals(appId, _settings.AppId, StringComparison.Ordinal))
+                throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+
+            var meUrl = $"{version}/me?fields=id,email,first_name,last_name,picture.type(large)&access_token={Uri.EscapeDataString(token)}";
+            using var meResponse = await _http.GetAsync(meUrl, ct);
+            if (!meResponse.IsSuccessStatusCode)
+                throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+
+            using var meDoc = await JsonDocument.ParseAsync(await meResponse.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var me = meDoc.RootElement;
+
+            var meId = ReadString(me, "id");
+            if (!string.Equals(meId, userId, StringComparison.Ordinal))
+                throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+
+            var email = ReadString(me, "email");
+            if (string.IsNullOrWhiteSpace(email))
+                throw new AppException(AppMessages.ExternalEmailMissing, 400);
+
+            string? picture = null;
+            if (me.TryGetProperty("picture", out var pic) && pic.ValueKind == JsonValueKind.Object
+                && pic.TryGetProperty("data", out var picData) && picData.ValueKind == JsonValueKind.Object)
+            {
+                picture = ReadString(picData, "url");
+            }
+
+            return new ExternalUserInfo(Provider, userId, email.Trim(),
+                ReadString(me, "first_name"), ReadString(me, "last_name"), picture);
+        }
+        catch (HttpRequestException)
+        {
+            throw new AppException(AppMessages.ExternalProviderUnavailable, 502);
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new AppException(AppMessages.ExternalProviderUnavailable, 504);
+        }
+        catch (JsonException)
+        {
+            throw new AppException(AppMessages.ExternalProviderUnavailable, 502);
+        }
+    }
+
+    private static string? ReadString(JsonElement obj, string name)
+    {
+        if (obj.ValueKind != JsonValueKind.Object || !obj.TryGetProperty(name, out var p)) return null;
+        return p.ValueKind switch
+        {
+            JsonValueKind.String => p.GetString(),
+            JsonValueKind.Number => p.GetRawText(),
+            _ => null
+        };
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\ExternalAuth\GoogleTokenValidator.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Model;
+using Application.Common.Options;
+using Application.Common.SystemMessage;
+using Application.Interface.Services;
+using Domain.Common.ConstrantEnums;
+using Google.Apis.Auth;
+using Microsoft.Extensions.Options;
+
+namespace Infrastructure.ExternalAuth;
+
+public sealed class GoogleTokenValidator : IExternalTokenValidator
+{
+    private readonly GoogleAuthSettings _settings;
+
+    public GoogleTokenValidator(IOptions<GoogleAuthSettings> settings)
+    {
+        _settings = settings.Value;
+    }
+
+    public ExternalProvider Provider => ExternalProvider.Google;
+
+    public async Task<ExternalUserInfo> ValidateAsync(string token, CancellationToken ct)
+    {
+        if (_settings.ClientIds.Length == 0)
+            throw new AppException("Google sign-in is not configured.", 503);
+
+        GoogleJsonWebSignature.Payload payload;
+        try
+        {
+            payload = await GoogleJsonWebSignature.ValidateAsync(token, new GoogleJsonWebSignature.ValidationSettings
+            {
+                Audience = _settings.ClientIds
+            });
+        }
+        catch (InvalidJwtException)
+        {
+            throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+        }
+
+        if (string.IsNullOrWhiteSpace(payload.Subject) || string.IsNullOrWhiteSpace(payload.Email))
+            throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+
+        if (!payload.EmailVerified)
+            throw new UnauthorizedException(AppMessages.InvalidExternalToken);
+
+        return new ExternalUserInfo(Provider, payload.Subject, payload.Email.Trim(),
+            payload.GivenName, payload.FamilyName, payload.Picture);
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Identity\IdentitySeeder.cs =====
+using Domain.Common.Constants;
+using Domain.Common.ConstrantEnums;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.User;
+using Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Infrastructure.Identity
+{
+    public static class IdentitySeeder
+    {
+        public static async Task SeedAsync(IServiceProvider serviceProvider, IConfiguration configuration)
+        {
+            using var scope = serviceProvider.CreateScope();
+            var services = scope.ServiceProvider;
+            var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+            var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+            var db = services.GetRequiredService<ApplicationDbContext>();
+            var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("IdentitySeeder");
+
+            foreach (var role in AppRoles.All)
+            {
+                if (await roleManager.RoleExistsAsync(role)) continue;
+
+                var result = await roleManager.CreateAsync(new IdentityRole(role));
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Role creation failed: {role}. " + string.Join(", ", result.Errors.Select(x => x.Description)));
+                }
+                logger.LogInformation("Identity role created: {Role}", role);
+            }
+
+            bool.TryParse(configuration["BootstrapAdmin:Enabled"], out var bootstrapEnabled);
+            if (!bootstrapEnabled)
+            {
+                logger.LogInformation("SuperAdmin bootstrap is disabled.");
+                return;
+            }
+
+            var email = configuration["BootstrapAdmin:Email"]?.Trim();
+            var password = configuration["BootstrapAdmin:Password"];
+            var firstName = configuration["BootstrapAdmin:FirstName"] ?? "Super";
+            var lastName = configuration["BootstrapAdmin:LastName"] ?? "Admin";
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+                throw new InvalidOperationException("BootstrapAdmin email and password must be configured.");
+
+            var admin = await userManager.FindByEmailAsync(email);
+            if (admin == null)
+            {
+                admin = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    IsActive = true,
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+
+                var createResult = await userManager.CreateAsync(admin, password);
+                if (!createResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "SuperAdmin creation failed: " + string.Join(", ", createResult.Errors.Select(x => x.Description)));
+                }
+                logger.LogInformation("Bootstrap SuperAdmin account created.");
+            }
+
+            if (!await db.UserDetails.AnyAsync(x => x.UserId == admin.Id))
+            {
+                db.UserDetails.Add(new UserDetails
+                {
+                    UserId = admin.Id,
+                    FirstName = firstName,
+                    LastName = lastName,
+                    DisplayName = $"{firstName} {lastName}",
+                    RegistrationSource = RegistrationProvider.Email,
+                    IsActive = true
+                });
+                await db.SaveChangesAsync();
+            }
+
+            if (!await userManager.IsInRoleAsync(admin, AppRoles.SuperAdmin))
+            {
+                var roleResult = await userManager.AddToRoleAsync(admin, AppRoles.SuperAdmin);
+                if (!roleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "SuperAdmin role assignment failed: " + string.Join(", ", roleResult.Errors.Select(x => x.Description)));
+                }
+                logger.LogInformation("SuperAdmin role assigned.");
+            }
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Persistence\ApplicationDbContext.cs =====
+using Application.Interface;
+using Domain.Entity.Common;
+using Domain.Entity.Idnetity;
+using Domain.Entity.Model.Authentication;
+using Domain.Entity.Model.Master.Geography;
+using Domain.Entity.Model.User;
+using Domain.Entity.Model.Vendor;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Persistence
+{
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>,IApplicationDbContext
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+
+        public DbSet<Country> Countries => Set<Country>();
+        public DbSet<State> States => Set<State>();
+        public DbSet<Citys> Cities => Set<Citys>();
+        public DbSet<Destinations> Destinations => Set<Destinations>();
+        public DbSet<DestinationMedia> DestinationMedia => Set<DestinationMedia>();
+
+        public DbSet<UserDetails> UserDetails => Set<UserDetails>();
+        public DbSet<UserAddresses> UserAddresses => Set<UserAddresses>();
+
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<RegistrationSession> RegistrationSessions => Set<RegistrationSession>();
+
+        public DbSet<Vendors> Vendors => Set<Vendors>();
+        public DbSet<VendorBankAccounts> VendorBankAccounts => Set<VendorBankAccounts>();
+        public DbSet<VendorCommissionSettings> VendorCommissionSettings => Set<VendorCommissionSettings>();
+        public DbSet<VendorDocuments> VendorDocuments => Set<VendorDocuments>();
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.Entity<Citys>(e =>
+            {
+                e.Property(x => x.Latitude).HasPrecision(9, 6);
+                e.Property(x => x.Longitude).HasPrecision(9, 6);
+            });
+
+            builder.Entity<VendorCommissionSettings>()
+                .Property(x => x.CommissionValue).HasPrecision(18, 2);
+
+            builder.Entity<UserDetails>(e =>
+            {
+                e.ToTable("UserDetails");
+                e.HasIndex(x => x.UserId).IsUnique();
+
+                e.HasOne(x => x.User)
+                    .WithOne(x => x.Details)
+                    .HasForeignKey<UserDetails>(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.Property(x => x.FirstName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.LastName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.DisplayName).HasMaxLength(200);
+                e.Property(x => x.ProfileImageUrl).HasMaxLength(2048);
+                e.Property(x => x.PreferredLanguage).HasMaxLength(10).IsRequired();
+                e.Property(x => x.CountryCode).HasMaxLength(2);
+                e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.RegistrationSource).HasConversion<string>().HasMaxLength(20);
+            });
+
+            builder.Entity<RefreshToken>(e =>
+            {
+                e.ToTable("RefreshTokens");
+                e.HasKey(x => x.Id);
+
+                e.HasIndex(x => x.TokenHash).IsUnique();
+                e.HasIndex(x => x.UserId);
+                e.HasIndex(x => x.FamilyId);
+
+                e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+                e.Property(x => x.CreatedByIp).HasMaxLength(64);
+                e.Property(x => x.RevokedByIp).HasMaxLength(64);
+                e.Property(x => x.UserAgent).HasMaxLength(256);
+                e.Property(x => x.RevokeReason).HasMaxLength(50);
+                e.Property(x => x.ReplacedByTokenHash).HasMaxLength(64);
+
+                e.HasOne(x => x.User)
+                    .WithMany()
+                    .HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<RegistrationSession>(e =>
+            {
+                e.ToTable("RegistrationSessions");
+                e.HasKey(x => x.Id);
+
+                e.HasIndex(x => new { x.NormalizedEmail, x.Provider });
+                e.HasIndex(x => x.RegistrationTokenHash).IsUnique();
+                e.HasIndex(x => x.ExpiresAtUtc);
+
+                e.Property(x => x.Email).HasMaxLength(254).IsRequired();
+                e.Property(x => x.NormalizedEmail).HasMaxLength(254).IsRequired();
+                e.Property(x => x.Provider).HasConversion<string>().HasMaxLength(20);
+                e.Property(x => x.ProviderUserId).HasMaxLength(128);
+                e.Property(x => x.FirstName).HasMaxLength(100);
+                e.Property(x => x.LastName).HasMaxLength(100);
+                e.Property(x => x.ProfileImageUrl).HasMaxLength(2048);
+                e.Property(x => x.OtpHash).HasMaxLength(64);
+                e.Property(x => x.RegistrationTokenHash).HasMaxLength(64);
+                e.Property(x => x.CreatedByIp).HasMaxLength(64);
+            });
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            ApplyAudit();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            ApplyAudit();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private void ApplyAudit()
+        {
+            var now = DateTime.UtcNow;
+            foreach (var entry in ChangeTracker.Entries<BaseDbModel>())
+            {
+                if (entry.State == EntityState.Added)
+                    entry.Entity.CreateAt = now;
+                else if (entry.State == EntityState.Modified)
+                    entry.Entity.UpdateAt = now;
+            }
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Security\TokenCrypto.cs =====
+using Application.Common.Options;
+using Microsoft.Extensions.Options;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Infrastructure.Security
+{
+
+    public static class TokenCrypto
+    {
+        public static string GenerateToken(int byteLength = 32)
+        {
+            var bytes = RandomNumberGenerator.GetBytes(byteLength);
+            return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        }
+
+        public static string GenerateOtp() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+
+        public static string Sha256(string value) =>
+            Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    }
+
+    public sealed class OtpHasher
+    {
+        private readonly byte[] _key;
+
+        public OtpHasher(IOptions<RegistrationSettings> options)
+        {
+            _key = options.Value.GetSecretBytes();
+        }
+
+        public string HashOtp(Guid sessionId, string otp)
+        {
+            var data = Encoding.UTF8.GetBytes($"{sessionId:N}:{otp}");
+            return Convert.ToBase64String(HMACSHA256.HashData(_key, data));
+        }
+        public static bool FixedTimeEquals(string expectedHash, string actualHash) =>CryptographicOperations.FixedTimeEquals( Encoding.UTF8.GetBytes(expectedHash), Encoding.UTF8.GetBytes(actualHash));
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\Infrastructure\Infrastructure.csproj =====
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MediatR" Version="15.0.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.68.0" />
+    <PackageReference Include="MailKit" Version="4.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Application\Application.csproj" />
+    <ProjectReference Include="..\Domain\Domain.csproj" />
+  </ItemGroup>
+
+</Project>
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Controlleres\AuthController.cs =====
+using Application.Common.Exceptions;
+using Application.Common.Model;
+using Application.Common.Options;
+using Application.Dtos.Auth;
+using Application.Interface.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+
+namespace WebApi.Controlleres
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Produces("application/json")]
+    public class AuthController : ControllerBase
+    {
+        private readonly IRegistrationService _registration;
+        private readonly IAuthService _auth;
+        private readonly RefreshCookieSettings _cookie;
+        public AuthController(IRegistrationService registration, IAuthService auth, IOptions<RefreshCookieSettings> cookie)
+        {
+            _registration = registration;
+            _auth = auth;
+            _cookie = cookie.Value;
+        }
+
+        private ClientInfo Client
+        {
+            get
+            {
+                var userAgent = Request.Headers.UserAgent.ToString();
+                return new ClientInfo(
+                    HttpContext.Connection.RemoteIpAddress?.ToString(),
+                    string.IsNullOrWhiteSpace(userAgent) ? null : userAgent);
+            }
+        }
+
+        [HttpPost("register/start-email")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(OtpSentResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<OtpSentResponse>> StartWithEmail([FromBody] StartEmailRegistrationRequest request, CancellationToken ct) => Ok(await _registration.StartWithEmailAsync(request, Client, ct));
+
+
+
+        [HttpPost("register/start-external")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(RegistrationTokenResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<RegistrationTokenResponse>> StartWithExternal([FromBody] StartExternalRegistrationRequest request, CancellationToken ct) => Ok(await _registration.StartWithExternalAsync(request, Client, ct));
+
+
+        [HttpPost("register/verify-otp")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(RegistrationTokenResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<RegistrationTokenResponse>> VerifyOtp([FromBody] VerifyOtpRequest request, CancellationToken ct)=> Ok(await _registration.VerifyOtpAsync(request, Client, ct));
+
+
+        [HttpPost("register/complete")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
+        public async Task<ActionResult<AuthResponse>> Complete([FromBody] CompleteRegistrationRequest request, CancellationToken ct)=> StatusCode(StatusCodes.Status201Created, MoveRefreshTokenToCookie(await _registration.CompleteAsync(request, Client, ct)));
+
+        [HttpPost("login")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request, CancellationToken ct)=> Ok(MoveRefreshTokenToCookie(await _auth.LoginAsync(request, Client, ct)));
+
+        [HttpPost("login/external")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<AuthResponse>> LoginExternal([FromBody] ExternalLoginRequest request, CancellationToken ct)=> Ok(MoveRefreshTokenToCookie(await _auth.LoginExternalAsync(request, Client, ct)));
+
+
+        [HttpPost("refresh")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-general")]
+        [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<AuthResponse>> Refresh(CancellationToken ct)
+        {
+            if (!HasCsrfHeader())
+                return Problem(detail: "Missing required request header.", statusCode: StatusCodes.Status400BadRequest);
+
+            var raw = Request.Cookies[_cookie.Name];
+            if (string.IsNullOrWhiteSpace(raw) || raw.Length > 256)
+                return Problem(detail: "Not signed in.", statusCode: StatusCodes.Status401Unauthorized);
+
+            try
+            {
+                var result = await _auth.RefreshAsync(new RefreshTokenRequest { RefreshToken = raw }, Client, ct);
+                return Ok(MoveRefreshTokenToCookie(result));
+            }
+            catch (UnauthorizedException ex)
+            {
+                ClearRefreshCookie();
+                return Problem(detail: ex.Message, statusCode: StatusCodes.Status401Unauthorized);
+            }
+        }
+
+        [HttpPost("logout")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-general")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public async Task<IActionResult> Logout(CancellationToken ct)
+        {
+            if (!HasCsrfHeader())
+                return Problem(detail: "Missing required request header.", statusCode: StatusCodes.Status400BadRequest);
+
+            var raw = Request.Cookies[_cookie.Name];
+            if (!string.IsNullOrWhiteSpace(raw) && raw.Length <= 256)
+                await _auth.LogoutAsync(new LogoutRequest { RefreshToken = raw }, Client, ct);
+
+            ClearRefreshCookie();
+            return NoContent();
+        }
+
+        [HttpPost("logout-all")]
+        [Authorize]
+        [EnableRateLimiting("auth-general")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public async Task<IActionResult> LogoutAll(CancellationToken ct)
+        {
+            var userId = User.FindFirst("sub")?.Value;
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            await _auth.LogoutAllAsync(userId, Client, ct);
+            ClearRefreshCookie();
+            return NoContent();
+        }
+
+
+        [HttpGet("me")]
+        [Authorize]
+        [EnableRateLimiting("auth-general")]
+        [ProducesResponseType(typeof(UserSummaryDto), StatusCodes.Status200OK)]
+        public async Task<ActionResult<UserSummaryDto>> Me(CancellationToken ct)
+        {
+            var userId = User.FindFirst("sub")?.Value;
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            return Ok(await _auth.GetCurrentUserAsync(userId, ct));
+        }
+
+        private bool HasCsrfHeader() => string.Equals(Request.Headers["X-Requested-With"].ToString(), "XMLHttpRequest", StringComparison.Ordinal);
+
+
+        private AuthResponse MoveRefreshTokenToCookie(AuthResponse response)
+        {
+            if (!string.IsNullOrEmpty(response.RefreshToken))
+            {
+                Response.Cookies.Append(_cookie.Name, response.RefreshToken, BuildCookieOptions(
+                    new DateTimeOffset(DateTime.SpecifyKind(response.RefreshTokenExpiresAtUtc, DateTimeKind.Utc))));
+            }
+
+            response.RefreshToken = null;
+            return response;
+        }
+
+        private void ClearRefreshCookie() => Response.Cookies.Delete(_cookie.Name, BuildCookieOptions(null));
+
+        private CookieOptions BuildCookieOptions(DateTimeOffset? expires)
+        {
+            var sameSite = Enum.TryParse<SameSiteMode>(_cookie.SameSite, ignoreCase: true, out var mode) ? mode : SameSiteMode.Strict;
+            return new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = _cookie.Secure,
+                SameSite = sameSite,
+                Path = _cookie.Path,
+                Expires = expires,
+                IsEssential = true
+            };
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Controlleres\CityController.cs =====
+
+using Application.Common.Pagination;
+using Application.Features.Cities.Commands;
+using Application.Features.Cities.Queries;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace WebApi.Controlleres
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class CityController : ControllerBase
+    {
+        private readonly IMediator _mediator;
+
+        public CityController(IMediator mediator)
+        {
+            _mediator = mediator;
+        }
+
+        // 1. Create City
+        [HttpPost]
+        public async Task<IActionResult> Create(
+            [FromBody] CityRequest request)
+        {
+            var result = await _mediator.Send(
+                new CreateCityCommand(request));
+
+            if (result == null)
+                return Conflict(
+                    "City code already exists in this state.");
+
+            return Ok(new
+            {
+                Message = "City created successfully.",
+                CityId = result
+            });
+        }
+
+        // 2. Update City
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(
+            int id,
+            [FromBody] CityRequest request)
+        {
+            var result = await _mediator.Send(
+                new UpdateCityCommand(id, request));
+
+            if (!result)
+                return NotFound("City not found.");
+
+            return Ok("City updated successfully.");
+        }
+
+        // 3. Delete City (Soft Delete)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _mediator.Send(
+                new DeleteCityCommand(id));
+
+            if (!result)
+                return BadRequest(
+                    "City not found or has linked destinations.");
+
+            return Ok("City deleted successfully.");
+        }
+
+        // 4. Get City By ID
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var result = await _mediator.Send(
+                new GetCityByIdQuery(id));
+
+            if (result == null)
+                return NotFound("City not found.");
+
+            return Ok(result);
+        }
+
+        // 5. Get All Cities
+        [HttpGet]
+        public async Task<IActionResult> GetAll(
+            [FromQuery] PagedRequest request,
+            [FromQuery] int? stateId)
+        {
+            var result = await _mediator.Send(
+                new GetCitiesQuery(request, stateId));
+
+            return Ok(result);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Controlleres\CountryController.cs =====
+
+using Application.Features.Countries.Commands;
+using Application.Features.Countries.Queries;
+using Application.Common.Pagination;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace WebApi.Controlleres
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class CountryController : ControllerBase
+    {
+        private readonly IMediator _mediator;
+
+        public CountryController(IMediator mediator)
+        {
+            _mediator = mediator;
+        }
+
+        // Create Country
+        [HttpPost]
+        public async Task<IActionResult> Create(
+            [FromBody] CountryRequest request)
+        {
+            var result = await _mediator.Send(
+                new CreateCountryCommand(request));
+
+            if (result == null)
+                return Conflict("Country code already exists.");
+
+            return Ok(new
+            {
+                Message = "Country created successfully.",
+                CountryId = result
+            });
+        }
+
+        // Update Country
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(
+            int id,
+            [FromBody] CountryRequest request)
+        {
+            var result = await _mediator.Send(
+                new UpdateCountryCommand(id, request));
+
+            if (!result)
+                return NotFound("Country not found or has a conflict.");
+
+            return Ok("Country updated successfully.");
+        }
+
+        // Delete Country (Soft Delete)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _mediator.Send(
+                new DeleteCountryCommand(id));
+
+            if (!result)
+                return BadRequest(
+                    "Country not found or has linked states.");
+
+            return Ok("Country deleted successfully.");
+        }
+
+        // Get Country By ID
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var result = await _mediator.Send(
+                new GetCountryByIdQuery(id));
+
+            if (result == null)
+                return NotFound("Country not found.");
+
+            return Ok(result);
+        }
+
+        // Get All Countries
+        [HttpGet]
+        public async Task<IActionResult> GetAll(
+            [FromQuery] PagedRequest request)
+        {
+            var result = await _mediator.Send(
+                new GetCountriesQuery(request));
+
+            return Ok(result);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Controlleres\DestinationController.cs =====
+
+using Application.Features.Destinations.Commands;
+using Application.Features.Destinations.Queries;
+using Application.Features.States.Commands;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace WebApi.Controlleres
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class DestinationController : ControllerBase
+    {
+        private readonly IMediator _mediator;
+
+        public DestinationController(IMediator mediator)
+        {
+            _mediator = mediator;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(
+            [FromBody] CreateDestinationCommand command)
+        {
+            return Ok(await _mediator.Send(command));
+        }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(
+            int id,
+            [FromBody] UpdateDestinationCommand command)
+        {
+            command.Id = id;
+            return Ok(await _mediator.Send(command));
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            return Ok(await _mediator.Send(
+                new DeleteDestinationCommand { Id = id }));
+        }
+
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            return Ok(await _mediator.Send(
+                new GetDestinationByIdQuery { Id = id }));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll(
+            [FromQuery] GetDestinationsQuery query)
+        {
+            return Ok(await _mediator.Send(query));
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Controlleres\DestinationMediaController.cs =====
+
+using Application.Features.DestinationMedia.Commands;
+using Application.Features.DestinationMedia.Queries;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace WebApi.Controlleres
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class DestinationMediaController : ControllerBase
+    {
+        private readonly IMediator _mediator;
+
+        public DestinationMediaController(IMediator mediator)
+        {
+            _mediator = mediator;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(
+            [FromBody] CreateDestinationMediaCommand command)
+        {
+            return Ok(await _mediator.Send(command));
+        }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(
+            int id,
+            [FromBody] UpdateDestinationMediaCommand command)
+        {
+            command.Id = id;
+            return Ok(await _mediator.Send(command));
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            return Ok(await _mediator.Send(
+                new DeleteDestinationMediaCommand { Id = id }));
+        }
+
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            return Ok(await _mediator.Send(
+                new GetDestinationMediaByIdQuery { Id = id }));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll(
+            [FromQuery] GetDestinationMediaQuery query)
+        {
+            return Ok(await _mediator.Send(query));
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Controlleres\StateController.cs =====
+
+using Application.Common.Pagination;
+using Application.Features.States.Commands;
+using Application.Features.States.Queries;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace WebApi.Controlleres
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class StateController : ControllerBase
+    {
+        private readonly IMediator _mediator;
+
+        public StateController(IMediator mediator)
+        {
+            _mediator = mediator;
+        }
+
+        // 1. Create State
+        [HttpPost]
+        public async Task<IActionResult> Create(
+            [FromBody] StateRequest request)
+        {
+            var result = await _mediator.Send(
+                new CreateStateCommand(request));
+
+            if (result == null)
+                return Conflict("State code already exists in this country.");
+
+            return Ok(new
+            {
+                Message = "State created successfully.",
+                StateId = result
+            });
+        }
+
+        // 2. Update State
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(
+            int id,
+            [FromBody] StateRequest request)
+        {
+            var result = await _mediator.Send(
+                new UpdateStateCommand(id, request));
+
+            if (!result)
+                return NotFound("State not found.");
+
+            return Ok("State updated successfully.");
+        }
+
+        // 3. Delete State (Soft Delete)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _mediator.Send(
+                new DeleteDestinationCommand(id));
+
+            if (!result)
+                return BadRequest(
+                    "State not found or has linked cities.");
+
+            return Ok("State deleted successfully.");
+        }
+
+        // 4. Get State By ID
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var result = await _mediator.Send(
+                new GetDestinationByIdQuery(id));
+
+            if (result == null)
+                return NotFound("State not found.");
+
+            return Ok(result);
+        }
+
+        // 5. Get All States
+        [HttpGet]
+        public async Task<IActionResult> GetAll(
+            [FromQuery] PagedRequest request,
+            [FromQuery] int? countryId)
+        {
+            var result = await _mediator.Send(
+                new GetStatesQuery(request, countryId));
+
+            return Ok(result);
+        }
+    }
+}
+
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Middleware\GlobalExceptionHandler.cs =====
+using Application.Common.Exceptions;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+
+namespace WebApi.Middleware
+{
+    public sealed class GlobalExceptionHandler : IExceptionHandler
+    {
+        private readonly ILogger<GlobalExceptionHandler> _logger;
+
+        public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+        {
+            _logger = logger;
+        }
+
+        public async ValueTask<bool> TryHandleAsync(
+            HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+        {
+            if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+            {
+                httpContext.Response.StatusCode = 499;
+                return true;
+            }
+
+            var statusCode = exception switch
+            {
+                AppException appException => appException.StatusCode,
+                ArgumentException => StatusCodes.Status400BadRequest,
+                UnauthorizedAccessException => StatusCodes.Status403Forbidden,
+                _ => StatusCodes.Status500InternalServerError
+            };
+
+            if (statusCode >= 500)
+                _logger.LogError(exception, "Unhandled exception. TraceId: {TraceId}", httpContext.TraceIdentifier);
+            else
+                _logger.LogWarning("Handled exception: {Message}. TraceId: {TraceId}", exception.Message, httpContext.TraceIdentifier);
+
+            var detail = statusCode >= 500
+                ? "An unexpected error occurred. Please try again later."
+                : exception.Message;
+
+            var problemDetails = new ProblemDetails
+            {
+                Status = statusCode,
+                Title = ReasonPhrases.GetReasonPhrase(statusCode),
+                Detail = detail,
+                Instance = httpContext.Request.Path
+            };
+            problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
+
+            httpContext.Response.StatusCode = statusCode;
+            await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+            return true;
+        }
+    }
+}
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\Program.cs =====
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Application.Common.Options;
+using Application.Interface.Services;
+using Domain.Entity.Idnetity;
+using Infrastructure.Auth;
+using Infrastructure.BackgroundJobs;
+using Infrastructure.Emailing;
+using Infrastructure.ExternalAuth;
+using Infrastructure.Identity;
+using Infrastructure.Persistence;
+using Infrastructure.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using WebApi.Middleware;
+
+var builder = WebApplication.CreateBuilder(args);
+
+#region CONTROLLERS & API EXPLORER
+builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddEndpointsApiExplorer();
+#endregion
+
+#region DATABASE CONFIGURATION
+var connectionString = builder.Configuration.GetConnectionString("Con");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Database connection string 'Con' is missing.");
+}
+
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+#endregion
+
+#region IDENTITY CONFIGURATION
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Password.RequiredUniqueChars = 4;
+
+    options.User.RequireUniqueEmail = true;
+
+    options.Lockout.AllowedForNewUsers = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+})
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>();
+
+builder.Services.Configure<PasswordHasherOptions>(o => o.IterationCount = 210_000);
+#endregion
+
+#region OPTIONS
+builder.Services.AddOptions<JwtSettings>()
+    .Bind(builder.Configuration.GetSection(JwtSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<RegistrationSettings>()
+    .Bind(builder.Configuration.GetSection(RegistrationSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.Configure<GoogleAuthSettings>(builder.Configuration.GetSection(GoogleAuthSettings.SectionName));
+builder.Services.Configure<FacebookAuthSettings>(builder.Configuration.GetSection(FacebookAuthSettings.SectionName));
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+builder.Services.Configure<RefreshCookieSettings>(builder.Configuration.GetSection(RefreshCookieSettings.SectionName));
+#endregion
+
+#region DEPENDENCY INJECTION
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<OtpHasher>();
+
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+
+builder.Services.AddTransient<IExternalTokenValidator, GoogleTokenValidator>();
+builder.Services.AddHttpClient<FacebookTokenValidator>(client =>
+{
+    client.BaseAddress = new Uri("https://graph.facebook.com/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddTransient<IExternalTokenValidator>(sp => sp.GetRequiredService<FacebookTokenValidator>());
+builder.Services.AddScoped<IExternalAuthValidator, ExternalAuthValidator>();
+
+var emailProvider = builder.Configuration["Email:Provider"] ?? "Smtp";
+if (emailProvider.Equals("Console", StringComparison.OrdinalIgnoreCase))
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("Email:Provider 'Console' prints OTPs to the log and is allowed only in Development.");
+
+    builder.Services.AddSingleton<IAppEmailSender, ConsoleEmailSender>();
+}
+else
+{
+    builder.Services.AddSingleton<IAppEmailSender, SmtpEmailSender>();
+}
+
+builder.Services.AddHostedService<AuthCleanupService>();
+#endregion
+
+#region GLOBAL EXCEPTION HANDLING
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+#endregion
+
+#region JWT CONFIGURATION
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
+                  ?? throw new InvalidOperationException("The 'Jwt' configuration section is missing.");
+
+var signingKeyBytes = jwtSettings.GetSigningKeyBytes();
+
+if (string.IsNullOrWhiteSpace(jwtSettings.Issuer))
+    throw new InvalidOperationException("Jwt:Issuer is missing.");
+if (string.IsNullOrWhiteSpace(jwtSettings.Audience))
+    throw new InvalidOperationException("Jwt:Audience is missing.");
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+    .AddJwtBearer(options =>
+    {
+        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.SaveToken = false;
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings.Issuer,
+
+            ValidateAudience = true,
+            ValidAudience = jwtSettings.Audience,
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(signingKeyBytes),
+            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+
+            RequireSignedTokens = true,
+            RequireExpirationTime = true,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+
+            NameClaimType = "sub",
+            RoleClaimType = "role"
+        };
+    });
+#endregion
+
+#region AUTHORIZATION (secure by default)
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
+#endregion
+
+#region CORS
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Default", policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+                  .WithExposedHeaders("Retry-After")
+                  .AllowCredentials();
+        }
+    });
+});
+#endregion
+
+#region RATE LIMITING
+static string ClientKey(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.OnRejected = async (context, ct) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            context.HttpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "Too Many Requests",
+            Detail = "Too many requests. Please try again later."
+        }, ct);
+    };
+
+    options.AddPolicy("auth-sensitive", http =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(http), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
+    options.AddPolicy("auth-general", http =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(http), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 60,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(http), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 300,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+#endregion
+
+#region FORWARDED HEADERS
+var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? Array.Empty<string>();
+if (knownProxies.Length > 0)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+        foreach (var proxy in knownProxies)
+            options.KnownProxies.Add(IPAddress.Parse(proxy));
+    });
+}
+#endregion
+
+#region SWAGGER CONFIGURATION
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Raahitrip API",
+        Version = "v1",
+        Description = "Raahitrip Accommodation Booking Platform API"
+    });
+
+    options.AddSecurityDefinition(
+        JwtBearerDefaults.AuthenticationScheme,
+        new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Enter your JWT access token."
+        });
+
+    options.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = JwtBearerDefaults.AuthenticationScheme
+                    }
+                },
+                Array.Empty<string>()
+            }
+        });
+});
+#endregion
+
+var app = builder.Build();
+
+if (knownProxies.Length > 0)
+{
+    app.UseForwardedHeaders();
+}
+
+app.UseExceptionHandler();
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/swagger"),
+    swaggerApp =>
+    {
+        swaggerApp.Use(async (context, next) =>
+        {
+            context.Items["SkipAuthorization"] = true;
+            await next();
+        });
+    });
+
+if (app.Environment.IsDevelopment())
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await db.Database.MigrateAsync();
+    }
+}
+
+await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
+
+
+app.UseSwagger();
+
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Raahitrip API v1");
+    options.RoutePrefix = "swagger";
+    options.DisplayRequestDuration();
+});
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+
+app.UseHttpsRedirection();
+
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+
+    if (!app.Environment.IsDevelopment())
+        headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        headers["Cache-Control"] = "no-store";
+        headers["Pragma"] = "no-cache";
+    }
+
+    await next();
+});
+
+app.UseRouting();
+app.UseCors("Default");
+app.UseRateLimiter();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+
+===== E:\Rahi Trip\RaahiTrip\WebApi\WebApi.csproj =====
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UserSecretsId>4c9f8442-7db3-42ba-847b-e04b373448ec</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MediatR" Version="15.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.23" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.23" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.23">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Application\Application.csproj" />
+		<ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
+	</ItemGroup>
+
+</Project>

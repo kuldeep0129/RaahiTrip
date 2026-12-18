@@ -1,4 +1,5 @@
-﻿using Domain.Entity.Common;
+﻿using Application.Interface;
+using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
 using Domain.Entity.Model.Authentication;
 using Domain.Entity.Model.Master.Geography;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence
 {
-    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>,IApplicationDbContext
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
