@@ -306,6 +306,16 @@ builder.Services.AddSwaggerGen(options =>
 });
 #endregion
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Application.Interface.ICurrentUser, WebApi.Services.CurrentUser>();
+
+builder.Services.AddOptions<Application.Common.Options.EncryptionSettings>()
+    .Bind(builder.Configuration.GetSection(Application.Common.Options.EncryptionSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<Application.Interface.IFieldEncryptor, Infrastructure.Security.AesFieldEncryptor>();
+
+
 var app = builder.Build();
 
 if (knownProxies.Length > 0)

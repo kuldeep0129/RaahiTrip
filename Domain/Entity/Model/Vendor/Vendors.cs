@@ -1,12 +1,7 @@
 ﻿using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Domain.Entity.Model.Vendor
 {
