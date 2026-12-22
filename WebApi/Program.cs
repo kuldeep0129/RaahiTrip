@@ -1,3 +1,5 @@
+
+using Application.Interface;
 using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -21,6 +23,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using WebApi.Middleware;
+using MediatR;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +42,9 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddScoped<IApplicationDbContext>(provider =>
+    provider.GetRequiredService<ApplicationDbContext>()
+);
 #endregion
 
 #region IDENTITY CONFIGURATION
@@ -82,6 +89,16 @@ builder.Services.Configure<RefreshCookieSettings>(builder.Configuration.GetSecti
 #region DEPENDENCY INJECTION
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<OtpHasher>();
+// MediatR Registration
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(IAuthService).Assembly);
+});
+// FluentValidation Registration
+builder.Services.AddValidatorsFromAssembly(
+    typeof(IAuthService).Assembly
+);
+
 
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
