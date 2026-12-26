@@ -19,7 +19,7 @@ namespace Domain.Entity.Model.User
         [ForeignKey(nameof(UserId))]
         public ApplicationUser User { get; set; }
 
-        public string AddressLine1 { get; set; }
+        public string? AddressLine1 { get; set; }
         public string? AddressLine2 { get; set; }
         public int? CountryId { get; set; }
         [ForeignKey(nameof(CountryId))]

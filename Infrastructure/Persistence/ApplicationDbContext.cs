@@ -30,6 +30,7 @@ namespace Infrastructure.Persistence
         public DbSet<VendorBankAccounts> VendorBankAccounts => Set<VendorBankAccounts>();
         public DbSet<VendorCommissionSettings> VendorCommissionSettings => Set<VendorCommissionSettings>();
         public DbSet<VendorDocuments> VendorDocuments => Set<VendorDocuments>();
+        public DbSet<PasswordResetSession> PasswordResetSessions => Set<PasswordResetSession>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

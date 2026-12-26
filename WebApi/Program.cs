@@ -64,7 +64,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
 })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
 
 builder.Services.Configure<PasswordHasherOptions>(o => o.IterationCount = 210_000);
 #endregion
@@ -77,6 +77,10 @@ builder.Services.AddOptions<JwtSettings>()
 
 builder.Services.AddOptions<RegistrationSettings>()
     .Bind(builder.Configuration.GetSection(RegistrationSettings.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddOptions<PasswordResetSettings>()
+    .Bind(builder.Configuration.GetSection(PasswordResetSettings.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
@@ -127,6 +131,7 @@ else
 }
 
 builder.Services.AddHostedService<AuthCleanupService>();
+builder.Services.AddScoped<IPasswordService,PasswordService>();
 #endregion
 
 #region GLOBAL EXCEPTION HANDLING

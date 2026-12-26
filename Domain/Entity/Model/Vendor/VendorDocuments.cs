@@ -1,4 +1,5 @@
-﻿using Domain.Entity.Common;
+﻿using Domain.Common.ConstrantEnums;
+using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,7 @@ namespace Domain.Entity.Model.Vendor
         [ForeignKey(nameof(UserId))]
         public ApplicationUser? User { get; set; }
 
+      
         public string? DocumentType { get; set; }
         public string? FilePath { get; set; }
         public string? VerificationStatus { get; set; }

@@ -16,6 +16,10 @@ namespace Application.Interface.Services
         Task<RegistrationTokenResponse> StartWithExternalAsync(StartExternalRegistrationRequest request, ClientInfo client, CancellationToken ct);
         Task<RegistrationTokenResponse> VerifyOtpAsync(VerifyOtpRequest request, ClientInfo client, CancellationToken ct);
         Task<AuthResponse> CompleteAsync(CompleteRegistrationRequest request, ClientInfo client, CancellationToken ct);
+
+        //for property owner
+        Task<AuthVendorResponse> CompletePropertyOwnerAsync(CompleteRegistrationPropertyOwnerRequest request, ClientInfo client, CancellationToken ct);
+
     }
 
     public interface IAuthService
@@ -51,5 +55,15 @@ namespace Application.Interface.Services
     {
         Task SendOtpAsync(string toEmail, string otp, int expiryMinutes, CancellationToken ct);
         Task SendAccountAlreadyExistsAsync(string toEmail, CancellationToken ct);
+        // ---------------- forgot / change password ----------------
+
+        /// <summary>6-digit code for "forgot password".</summary>
+        Task SendPasswordResetOtpAsync(string toEmail, string otp, int expiryMinutes, CancellationToken ct);
+
+        /// <summary>Forgot-password asked for a Google/Facebook-only account (it has no password).</summary>
+        Task SendPasswordResetNotAvailableAsync(string toEmail, CancellationToken ct);
+
+        /// <summary>Security notice after a password reset or change.</summary>
+        Task SendPasswordChangedAsync(string toEmail, CancellationToken ct);
     }
 }

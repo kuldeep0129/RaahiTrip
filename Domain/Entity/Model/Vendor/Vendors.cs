@@ -1,4 +1,5 @@
-﻿using Domain.Entity.Common;
+﻿using Domain.Common.ConstrantEnums;
+using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,13 @@ namespace Domain.Entity.Model.Vendor
         public ApplicationUser? user { get; set; }
         public string? VendorCode { get; set; }
         public string? VendorName { get; set; }
+        public string? MobileNo { get; set; }
         public string? BusinessType { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+        public Gender? Gender { get; set; }
+        public string? CountryCode { get; set; } = "IN";
+        public string? PreferredLanguage { get; set; } = "en";
+        public bool? AcceptTerms { get; set; }
         public string? GSTNumber { get; set; }
         public string? ApprovalStatus { get; set; }
         public string? BusinessAddress { get; set; }

@@ -35,5 +35,13 @@
         public const string AccountLocked = "Too many failed attempts. Please try again later.";
         public const string AccountDisabled = "This account is disabled.";
         public const string EmailSendFailed = "We could not send the email right now. Please try again shortly.";
+        // ---------------- Forgot / Reset / Change password ----------------
+        public const string PasswordResetOtpSentGeneric = "If an account exists for this email, a verification code has been sent.";
+        public const string InvalidResetToken = "Your password reset session is invalid or has expired. Please start again.";
+        public const string PasswordResetSuccess = "Your password has been reset successfully. Please log in with your new password.";
+        public const string PasswordChangeSuccess = "Your password has been changed successfully.";
+        public const string CurrentPasswordIncorrect = "Current password is incorrect.";
+        public const string NewPasswordSameAsCurrent = "New password must be different from your current password.";
+        public const string SocialAccountHasNoPassword = "This account signs in with Google or Facebook and has no password to change.";
     }
 }

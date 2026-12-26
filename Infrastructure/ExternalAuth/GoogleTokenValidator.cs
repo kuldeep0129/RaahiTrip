@@ -45,6 +45,6 @@ public sealed class GoogleTokenValidator : IExternalTokenValidator
             throw new UnauthorizedException(AppMessages.InvalidExternalToken);
 
         return new ExternalUserInfo(Provider, payload.Subject, payload.Email.Trim(),
-            payload.GivenName, payload.FamilyName, payload.Picture);
+            payload.GivenName, payload.FamilyName, payload.Picture,true);
     }
 }

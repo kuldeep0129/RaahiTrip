@@ -23,24 +23,32 @@ public sealed class SmtpEmailSender : IAppEmailSender
 
     public Task SendOtpAsync(string toEmail, string otp, int expiryMinutes, CancellationToken ct)
     {
-        var text = $"Your RaahiTrip verification code is {otp}. It expires in {expiryMinutes} minutes. " +
-                   "Never share this code with anyone. If you did not request it, ignore this email.";
-        var html = $"<p>Your RaahiTrip verification code is:</p>" +
-                   $"<p style=\"font-size:28px;letter-spacing:6px;font-weight:bold\">{otp}</p>" +
-                   $"<p>It expires in {expiryMinutes} minutes. Never share this code with anyone.<br/>" +
-                   "If you did not request it, you can safely ignore this email.</p>";
-
+        var (text, html) = EmailTemplates.Otp(otp, expiryMinutes);
         return SendAsync(toEmail, "Your RaahiTrip verification code", text, html, ct);
     }
 
     public Task SendAccountAlreadyExistsAsync(string toEmail, CancellationToken ct)
     {
-        const string text = "Someone tried to register a RaahiTrip account with this email, but an account already exists. " +
-                            "If it was you, please log in instead. If it was not you, you can ignore this email.";
-        const string html = "<p>Someone tried to register a RaahiTrip account with this email, but an account already exists.</p>" +
-                            "<p>If it was you, please log in instead. If it was not you, you can ignore this email.</p>";
+        var (text, html) = EmailTemplates.AccountAlreadyExists(_settings.LoginUrl);
+        return SendAsync(toEmail, "Your RaahiTrip account already exists", text, html, ct);
+    }
 
-        return SendAsync(toEmail, "RaahiTrip account already exists", text, html, ct);
+    public Task SendPasswordResetOtpAsync(string toEmail, string otp, int expiryMinutes, CancellationToken ct)
+    {
+        var (text, html) = EmailTemplates.PasswordResetOtp(otp, expiryMinutes);
+        return SendAsync(toEmail, "Reset your RaahiTrip password", text, html, ct);
+    }
+
+    public Task SendPasswordChangedAsync(string toEmail, CancellationToken ct)
+    {
+        var (text, html) = EmailTemplates.PasswordChanged(_settings.ForgotPasswordUrl);
+        return SendAsync(toEmail, "Your RaahiTrip password was changed", text, html, ct);
+    }
+
+    public Task SendPasswordResetNotAvailableAsync(string toEmail, CancellationToken ct)
+    {
+        var (text, html) = EmailTemplates.PasswordResetNotAvailable(_settings.LoginUrl);
+        return SendAsync(toEmail, "RaahiTrip password reset request", text, html, ct);
     }
 
     private async Task SendAsync(string toEmail, string subject, string textBody, string htmlBody, CancellationToken ct)
@@ -57,6 +65,8 @@ public sealed class SmtpEmailSender : IAppEmailSender
             message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromAddress));
             message.To.Add(MailboxAddress.Parse(toEmail));
             message.Subject = subject;
+            message.Priority = MessagePriority.Urgent;                 // OTP = time-sensitive
+            message.Headers.Add("Auto-Submitted", "auto-generated");   // stops auto-replies / out-of-office loops
             message.Body = new BodyBuilder { TextBody = textBody, HtmlBody = htmlBody }.ToMessageBody();
 
             using var client = new SmtpClient();

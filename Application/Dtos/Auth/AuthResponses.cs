@@ -36,6 +36,15 @@ namespace Application.Dtos.Auth
         public string? ProfileImageUrl { get; init; }
         public IReadOnlyList<string> Roles { get; init; } = Array.Empty<string>();
     }
+    public sealed class PropetyOwnerSummaryDto
+    {
+        public string Id { get; init; } = string.Empty;
+        public string Email { get; init; } = string.Empty;
+        public string? VendorName { get; init; }
+        public string? DisplayName { get; init; }
+        public string? ProfileImageUrl { get; init; }
+        public IReadOnlyList<string> Roles { get; init; } = Array.Empty<string>();
+    }
 
     public sealed class AuthResponse
     {
@@ -49,5 +58,18 @@ namespace Application.Dtos.Auth
 
         public DateTime RefreshTokenExpiresAtUtc { get; init; }
         public UserSummaryDto User { get; init; } = new();
+    }
+    public sealed class AuthVendorResponse
+    {
+        public string TokenType { get; init; } = "Bearer";
+        public string AccessToken { get; init; } = string.Empty;
+        public DateTime AccessTokenExpiresAtUtc { get; init; }
+
+        // Service layer fills it; the controller moves it into an HttpOnly cookie and sets it to null.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RefreshToken { get; set; }
+
+        public DateTime RefreshTokenExpiresAtUtc { get; init; }
+        public PropetyOwnerSummaryDto  User { get; init; } = new();
     }
 }

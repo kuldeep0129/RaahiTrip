@@ -35,12 +35,18 @@ public sealed class AuthCleanupService : BackgroundService
                         .Where(x => x.ExpiresAtUtc < now.AddDays(-1))
                         .ExecuteDeleteAsync(stoppingToken);
 
+                    var resetSessions = await db.PasswordResetSessions
+                        .Where(x => x.ExpiresAtUtc < now.AddDays(-1))
+                        .ExecuteDeleteAsync(stoppingToken);
+
                     var tokens = await db.RefreshTokens
                         .Where(x => x.AbsoluteExpiresAtUtc < now.AddDays(-7)
                                     || (x.RevokedAtUtc != null && x.RevokedAtUtc < now.AddDays(-30)))
                         .ExecuteDeleteAsync(stoppingToken);
 
-                    _logger.LogInformation("Auth cleanup removed {Sessions} sessions and {Tokens} refresh tokens.", sessions, tokens);
+                    _logger.LogInformation(
+                        "Auth cleanup removed {Sessions} registration sessions, {ResetSessions} password-reset sessions and {Tokens} refresh tokens.",
+                        sessions, resetSessions, tokens);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

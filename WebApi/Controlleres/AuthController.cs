@@ -18,12 +18,14 @@ namespace WebApi.Controlleres
     {
         private readonly IRegistrationService _registration;
         private readonly IAuthService _auth;
+        private readonly IPasswordService _password;
         private readonly RefreshCookieSettings _cookie;
-        public AuthController(IRegistrationService registration, IAuthService auth, IOptions<RefreshCookieSettings> cookie)
+        public AuthController(IRegistrationService registration, IAuthService auth, IOptions<RefreshCookieSettings> cookie, IPasswordService password)
         {
             _registration = registration;
             _auth = auth;
             _cookie = cookie.Value;
+            _password = password;
         }
 
         private ClientInfo Client
@@ -49,7 +51,8 @@ namespace WebApi.Controlleres
         [AllowAnonymous]
         [EnableRateLimiting("auth-sensitive")]
         [ProducesResponseType(typeof(RegistrationTokenResponse), StatusCodes.Status200OK)]
-        public async Task<ActionResult<RegistrationTokenResponse>> StartWithExternal([FromBody] StartExternalRegistrationRequest request, CancellationToken ct) => Ok(await _registration.StartWithExternalAsync(request, Client, ct));
+        public async Task<ActionResult<RegistrationTokenResponse>> StartWithExternal([FromBody] StartExternalRegistrationRequest request, CancellationToken ct) 
+            => Ok(await _registration.StartWithExternalAsync(request, Client, ct));
 
 
         [HttpPost("register/verify-otp")]
@@ -64,6 +67,17 @@ namespace WebApi.Controlleres
         [EnableRateLimiting("auth-sensitive")]
         [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
         public async Task<ActionResult<AuthResponse>> Complete([FromBody] CompleteRegistrationRequest request, CancellationToken ct)=> StatusCode(StatusCodes.Status201Created, MoveRefreshTokenToCookie(await _registration.CompleteAsync(request, Client, ct)));
+
+        [HttpPost("register/property-owner/complete")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(  typeof(AuthResponse),StatusCodes.Status201Created)]
+        public async Task<ActionResult<AuthResponse>> CompletePropertyOwner(  [FromBody] CompleteRegistrationPropertyOwnerRequest request,  CancellationToken ct)
+        {
+            var response =  await _registration.CompletePropertyOwnerAsync( request,  Client,ct);
+            return StatusCode(  StatusCodes.Status201Created, MoveRefreshTokenToCookie(response));
+        }
+
 
         [HttpPost("login")]
         [AllowAnonymous]
@@ -147,6 +161,47 @@ namespace WebApi.Controlleres
             return Ok(await _auth.GetCurrentUserAsync(userId, ct));
         }
 
+
+
+        [HttpPost("password/forgot")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(OtpSentResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<OtpSentResponse>> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken ct) =>
+           Ok(await _password.ForgotPasswordAsync(request, Client, ct));
+
+        /// <summary>Step 2: verify the 6-digit code, receive a single-use reset token.</summary>
+        [HttpPost("password/verify-otp")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(ResetTokenResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<ResetTokenResponse>> VerifyResetOtp([FromBody] VerifyResetOtpRequest request, CancellationToken ct) =>
+            Ok(await _password.VerifyResetOtpAsync(request, Client, ct));
+
+        [HttpPost("password/reset")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(MessageResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<MessageResponse>> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
+        {
+            var result = await _password.ResetPasswordAsync(request, Client, ct);
+            ClearRefreshCookie();
+            return Ok(result);
+        }
+
+        [HttpPost("password/change")]
+        [Authorize]
+        [EnableRateLimiting("auth-sensitive")]
+        [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult<AuthResponse>> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken ct)
+        {
+            var userId = User.FindFirst("sub")?.Value;
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            return Ok(MoveRefreshTokenToCookie(await _password.ChangePasswordAsync(userId, request, Client, ct)));
+        }
+
+
         private bool HasCsrfHeader() => string.Equals(Request.Headers["X-Requested-With"].ToString(), "XMLHttpRequest", StringComparison.Ordinal);
 
 
@@ -161,6 +216,19 @@ namespace WebApi.Controlleres
             response.RefreshToken = null;
             return response;
         }
+        private AuthVendorResponse MoveRefreshTokenToCookie(AuthVendorResponse response)
+        {
+            if (!string.IsNullOrEmpty(response.RefreshToken))
+            {
+                Response.Cookies.Append(_cookie.Name, response.RefreshToken, BuildCookieOptions(
+                    new DateTimeOffset(DateTime.SpecifyKind(response.RefreshTokenExpiresAtUtc, DateTimeKind.Utc))));
+            }
+
+            response.RefreshToken = null;
+            return response;
+        }
+
+
 
         private void ClearRefreshCookie() => Response.Cookies.Delete(_cookie.Name, BuildCookieOptions(null));
 

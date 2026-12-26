@@ -72,7 +72,7 @@ public sealed class FacebookTokenValidator : IExternalTokenValidator
             }
 
             return new ExternalUserInfo(Provider, userId, email.Trim(),
-                ReadString(me, "first_name"), ReadString(me, "last_name"), picture);
+                ReadString(me, "first_name"), ReadString(me, "last_name"), picture,true);
         }
         catch (HttpRequestException)
         {

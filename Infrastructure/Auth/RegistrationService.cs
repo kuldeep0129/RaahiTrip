@@ -9,12 +9,14 @@ using Domain.Common.ConstrantEnums;
 using Domain.Entity.Idnetity;
 using Domain.Entity.Model.Authentication;
 using Domain.Entity.Model.User;
+using Domain.Entity.Model.Vendor;
 using Infrastructure.Persistence;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Numerics;
 
 namespace Infrastructure.Auth;
 
@@ -69,8 +71,9 @@ public sealed class RegistrationService : IRegistrationService
 
         if (await _userManager.FindByEmailAsync(email) is not null)
         {
-            await _email.SendAccountAlreadyExistsAsync(email, ct);
-            return response;
+            throw new ConflictException(AppMessages.EmailAlreadyExists);
+            //  await _email.SendAccountAlreadyExistsAsync(email, ct);
+            //  return response;
         }
 
         var session = await _db.RegistrationSessions
@@ -331,7 +334,14 @@ public sealed class RegistrationService : IRegistrationService
                 TermsAcceptedAtUtc = now,
                 IsActive = true
             };
+            var userAddress = new UserAddresses
+            {
+                UserId = user.Id,
+                IsActive = true,
+                CreateAt = DateTime.UtcNow,
+            };
             _db.UserDetails.Add(details);
+            _db.UserAddresses.Add(userAddress);
             await _db.SaveChangesAsync(ct);
 
             await tx.CommitAsync(ct);
@@ -381,4 +391,218 @@ public sealed class RegistrationService : IRegistrationService
 
     private static string? SafeHttpsUrl(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && url!.Length <= 2048 ? url : null;
+
+    public async Task<AuthVendorResponse> CompletePropertyOwnerAsync(CompleteRegistrationPropertyOwnerRequest request, ClientInfo client, CancellationToken ct)
+    {
+        // 1. Terms validation
+        if (!request.AcceptTerms)
+            throw new AppException(AppMessages.TermsNotAccepted, 400);
+
+        // 2. Basic validation
+        if (request.BusinesType is null ||
+            !Enum.IsDefined(typeof(VendorBusinessType), request.BusinesType.Value))
+        {
+            throw new AppException("Invalid business type.", 400);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.VendorName))
+            throw new AppException("Business name is required.", 400);
+
+
+        var now = Now();
+
+        // 3. Validate registration token
+        var tokenHash = TokenCrypto.Sha256(request.RegistrationToken);
+
+        var session = await _db.RegistrationSessions.AsNoTracking().SingleOrDefaultAsync(x => x.RegistrationTokenHash == tokenHash, ct);
+
+        if (session is null || !session.IsEmailVerified || session.CompletedAtUtc is not null || session.RegistrationTokenExpiresAtUtc is null || session.RegistrationTokenExpiresAtUtc <= now || session.ExpiresAtUtc <= now)
+        {
+            throw new AppException(AppMessages.InvalidRegistrationToken, 400);
+        }
+
+        // 4. Password validation
+        var isEmailRegistration = session.Provider == RegistrationProvider.Email;
+
+        if (isEmailRegistration)
+        {
+            if (string.IsNullOrWhiteSpace(request.Password))
+                throw new AppException(AppMessages.PasswordRequired, 400);
+
+            if (!string.Equals(request.Password, request.ConfirmPassword, StringComparison.Ordinal))
+            {
+                throw new AppException(AppMessages.PasswordMismatch, 400);
+            }
+        }
+        else if (!string.IsNullOrEmpty(request.Password))
+        {
+            throw new AppException(AppMessages.PasswordNotAllowedForSocial, 400);
+        }
+
+        // 5. Date of birth validation
+        if (request.DateOfBirth is { } dob)
+        {
+            var today = DateOnly.FromDateTime(now);
+
+            if (dob > today || dob < today.AddYears(-120))
+            {
+                throw new AppException(AppMessages.InvalidDateOfBirth, 400);
+            }
+        }
+
+        ApplicationUser user;
+        Vendors? vendor;
+
+        var roles = new List<string>
+    {
+        AppRoles.PropertyOwner
+    };
+
+        // 6. Database transaction
+        await using (var tx = await _db.Database.BeginTransactionAsync(ct))
+        {
+            // Atomically claim registration token.
+            // Prevents concurrent/repeated completion.
+            var claimed = await _db.RegistrationSessions
+                .Where(x =>
+                    x.Id == session.Id &&
+                    x.CompletedAtUtc == null &&
+                    x.RegistrationTokenHash == tokenHash &&
+                    x.RegistrationTokenExpiresAtUtc > now &&
+                    x.ExpiresAtUtc > now)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(
+                        x => x.CompletedAtUtc,
+                        (DateTime?)now)
+                    .SetProperty(
+                        x => x.RegistrationTokenHash,
+                        (string?)null),
+                    ct);
+
+            if (claimed == 0)
+            {
+                throw new ConflictException(
+                    AppMessages.RegistrationAlreadyCompleted);
+            }
+
+            // 7. Create Identity User
+            user = new ApplicationUser
+            {
+                UserName = session.Email,
+                Email = session.Email,
+                EmailConfirmed = true,
+                PhoneNumber = request.PhoneNumber,
+                IsActive = true,
+                CreatedAtUtc = now
+            };
+
+            var createResult = isEmailRegistration
+                ? await _userManager.CreateAsync(
+                    user, request.Password!)
+                : await _userManager.CreateAsync(user);
+
+            ThrowIfFailed(createResult, "User creation");
+
+            // 8. Assign PropertyOwner role
+            var roleResult = await _userManager.AddToRoleAsync(
+                user,
+                AppRoles.PropertyOwner);
+
+            ThrowIfFailed(roleResult, "PropertyOwner role assignment");
+
+            // 9. Link Google / Facebook login
+            if (!isEmailRegistration)
+            {
+                if (string.IsNullOrWhiteSpace(session.ProviderUserId))
+                    throw new AppException(
+                        AppMessages.InvalidRegistrationToken, 400);
+
+                var loginInfo = new UserLoginInfo(
+                    session.Provider.ToString(),
+                    session.ProviderUserId,
+                    session.Provider.ToString());
+
+                var loginResult = await _userManager.AddLoginAsync(
+                    user, loginInfo);
+
+                ThrowIfFailed(loginResult, "Social login linking");
+            }
+
+            
+
+            // 11. Create Vendor profile
+             vendor = new Vendors
+            {
+                userId = user.Id,
+
+                VendorName = request.VendorName.Trim(),
+
+                BusinessType = request.BusinesType.Value.ToString(),
+
+                MobileNo = request.PhoneNumber,
+
+                DateOfBirth = request.DateOfBirth?
+                    .ToDateTime(TimeOnly.MinValue),
+
+                Gender = request.Gender ?? Gender.NotSpecified,
+
+                CountryCode =
+                    request.CountryCode?.ToUpperInvariant() ?? "IN",
+
+                PreferredLanguage =
+                    request.PreferredLanguage ?? "en",
+
+                AcceptTerms = true,
+
+                // Admin approval required
+                ApprovalStatus = ApprovalStatusType.Accept.ToString(),
+
+                IsActive = true,
+                CreateBy = user.Id
+            };
+            var vendorDocument = new VendorDocuments
+            {
+                UserId = user.Id,
+                VerificationStatus = ApprovalStatusType.Pending.ToString(),
+                IsActive = true,
+                CreateAt = DateTime.UtcNow,
+            };
+            var vendorCommision = new VendorCommissionSettings
+            {
+                UserId = user.Id,
+                IsActive = true,
+                CreateAt = DateTime.UtcNow,
+            };
+            var bankAccountDetails = new VendorBankAccounts
+            {
+                UserId = user.Id,
+                IsActive = true,
+                CreateAt = DateTime.UtcNow,
+            };
+            _db.Vendors.Add(vendor);
+            _db.VendorBankAccounts.Add(bankAccountDetails);
+            _db.VendorCommissionSettings.Add(vendorCommision);
+            _db.VendorDocuments.Add(vendorDocument);
+
+            // 12. Save all changes
+            await _db.SaveChangesAsync(ct);
+
+            // 13. Commit
+            await tx.CommitAsync(ct);
+        }
+
+        _logger.LogInformation(
+            "PropertyOwner registered. UserId: {UserId}, Source: {Source}",
+            user.Id,
+            session.Provider);
+
+        // 14. Issue JWT and refresh token
+        var tokens = await _tokens.IssueTokensAsync(
+            user,
+            roles,
+            client,
+            ct);
+
+        return AuthMapper.ToAuthPropertyOwnerResponse( tokens, AuthMapper.ToOwnerSummary(user, vendor, roles));
+    }
 }

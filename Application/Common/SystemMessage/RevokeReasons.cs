@@ -13,5 +13,7 @@ namespace Application.Common.SystemMessage
         public const string LoggedOut = "LoggedOut";
         public const string LoggedOutAll = "LoggedOutAll";
         public const string UserDisabled = "UserDisabled";
+        public const string PasswordChanged = "PasswordChanged";   // user changed password while logged in
+        public const string PasswordReset = "PasswordReset";       // user reset password via forgot-password
     }
 }

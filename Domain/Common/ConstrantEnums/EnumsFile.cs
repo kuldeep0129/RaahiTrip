@@ -26,4 +26,31 @@ namespace Domain.Common.ConstrantEnums
         [Description("Not Method Impelmented")]
         NotMethodImpelmented = 501
     }
+
+        public enum AccountType
+        {
+            Customer = 1,
+            PropertyOwner = 2
+        }
+
+    public enum ApprovalStatusType
+    {
+        Accept = 1,
+        Pending = 2
+    }
+
+    public enum VendorBusinessType
+    {
+        Hotel = 1,
+        Resort = 2,
+        GuestHouse = 3,
+        Homestay = 4,
+        Dharamshala = 5,
+        TentCamping = 6,
+        Hostel = 7,
+        Villa = 8,
+        Apartment = 9,
+        Lodge = 10,
+        Other = 99
+    }
 }

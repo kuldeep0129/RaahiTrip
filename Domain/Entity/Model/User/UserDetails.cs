@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,7 +22,8 @@ namespace Domain.Entity.Model.User
         public ApplicationUser? User { get; set; } 
 
         public string FirstName { get; set; } = default!;
-        public string LastName { get; set; } = default!;
+        [AllowNull]
+        public string? LastName { get; set; } 
         public string? DisplayName { get; set; }
         public DateOnly? DateOfBirth { get; set; }
         public Gender Gender { get; set; } = Gender.NotSpecified;
