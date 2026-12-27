@@ -43,5 +43,10 @@
         public const string CurrentPasswordIncorrect = "Current password is incorrect.";
         public const string NewPasswordSameAsCurrent = "New password must be different from your current password.";
         public const string SocialAccountHasNoPassword = "This account signs in with Google or Facebook and has no password to change.";
+
+        public const string RequestBodyNull = "Request Body Null..";
+        public const string InvalidId = "Invalid Id.";
+        public const string RecordFetchSuccess = "Required Fetch Successfully..";
+        public const string InvalidPaginationParemeters = "Invalid pagination parameters.";
     }
 }

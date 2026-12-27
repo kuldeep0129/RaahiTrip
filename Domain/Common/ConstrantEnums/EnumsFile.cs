@@ -27,11 +27,21 @@ namespace Domain.Common.ConstrantEnums
         NotMethodImpelmented = 501
     }
 
-        public enum AccountType
-        {
-            Customer = 1,
-            PropertyOwner = 2
-        }
+
+    public enum EntityStatusType
+    {
+        [Description("All")]
+        All = 0,
+        [Description("Active")]
+        Active = 1,
+        [Description("InActive")]
+        InActive = 2,
+    }
+    public enum AccountType
+    {
+        Customer = 1,
+        PropertyOwner = 2
+    }
 
     public enum ApprovalStatusType
     {
