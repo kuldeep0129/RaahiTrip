@@ -25,6 +25,12 @@ using Microsoft.OpenApi.Models;
 using WebApi.Middleware;
 using MediatR;
 using FluentValidation;
+using Application.Interface.Repository.GeoGraphy;
+using Infrastructure.Repository.Geography;
+using Application.Interface.Services.GeoGraphy;
+using Infrastructure.Services.Geography;
+using Application.Interface.Repository.Common;
+using Infrastructure.Repository.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -132,6 +138,9 @@ else
 
 builder.Services.AddHostedService<AuthCleanupService>();
 builder.Services.AddScoped<IPasswordService,PasswordService>();
+builder.Services.AddScoped<IGeographyRepository,GeographyRepository>();
+builder.Services.AddScoped<IGeographyServices,GeographyServices>();
+builder.Services.AddScoped<IUnitOfWork,UnitOfWork>();
 #endregion
 
 #region GLOBAL EXCEPTION HANDLING
