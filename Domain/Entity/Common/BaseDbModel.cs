@@ -2,6 +2,7 @@
 {
     public class BaseDbModel
     {
+
         public bool IsActive { get; set; } = true;
         public DateTime CreateAt { get; set; }
         public string? CreateBy { get; set; }

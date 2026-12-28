@@ -17,4 +17,10 @@ namespace Application.Dtos.Geography
 
         public bool IsActive { get; set; }
     }
+
+    public class UpdateDestinationMediaDto
+    {
+        public int Id { get; set; }
+        public int? DisplayOrder { get; set; }
+    }
 }

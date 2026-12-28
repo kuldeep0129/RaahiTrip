@@ -31,6 +31,7 @@ using Application.Interface.Services.GeoGraphy;
 using Infrastructure.Services.Geography;
 using Application.Interface.Repository.Common;
 using Infrastructure.Repository.Common;
+using Application.Interface.Services.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +53,13 @@ builder.Services.AddScoped<IApplicationDbContext>(provider =>
     provider.GetRequiredService<ApplicationDbContext>()
 );
 #endregion
+
+#region FILE PATH CONFIGURATION
+var webRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(webRoot);
+//builder.Services.AddSingleton<Application.Interface.Services.Common.IFileStorage>( new Infrastructure.Services.Common.LocalFileStorage(webRoot));
+#endregion
+
 
 #region IDENTITY CONFIGURATION
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
@@ -141,6 +149,12 @@ builder.Services.AddScoped<IPasswordService,PasswordService>();
 builder.Services.AddScoped<IGeographyRepository,GeographyRepository>();
 builder.Services.AddScoped<IGeographyServices,GeographyServices>();
 builder.Services.AddScoped<IUnitOfWork,UnitOfWork>();
+
+#region Cloud Storage 
+builder.Services.AddSingleton<Application.Interface.Services.Common.IFileStorage,CloudinaryFileStorage>();
+#endregion
+
+
 #endregion
 
 #region GLOBAL EXCEPTION HANDLING
@@ -367,6 +381,10 @@ if (!app.Environment.IsDevelopment())
 
 
 app.UseHttpsRedirection();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(webRoot)
+});
 
 app.Use(async (context, next) =>
 {

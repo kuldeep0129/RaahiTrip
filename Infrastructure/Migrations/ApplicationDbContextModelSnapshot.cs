@@ -431,6 +431,9 @@ namespace Infrastructure.Migrations
                     b.Property<string>("MediaType")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PublicId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("UpdateAt")
                         .HasColumnType("datetime2");
 
