@@ -48,5 +48,22 @@
         public const string InvalidId = "Invalid Id.";
         public const string RecordFetchSuccess = "Required Fetch Successfully..";
         public const string InvalidPaginationParemeters = "Invalid pagination parameters.";
+
+        public const string InvalidStateData = "State code (max 10), state name (max 100) and a valid description (max 500) are required.";
+        public const string InvalidCountry = "Please select a valid country.";
+        public const string StateAlreadyExists = "State code or name already exists in this country.";
+        public const string InvalidCountryData = "Country code (max 10), name (max 100), currency code (3 letters) and a valid description (max 500) are required.";
+        public const string CountryAlreadyExists = "Country code or name already exists.";
+        public const string InvalidCityData = "Please enter a valid city code, name, pincode, description, latitude and longitude.";
+        public const string InvalidState = "Please select a valid state.";
+        public const string CityAlreadyExists = "City code or name already exists in this state.";
+
+        public const string InvalidDestinationName = "Destination name is required (max 150 characters).";
+        public const string InvalidCity = "Please select a valid city.";
+        public const string InvalidParentDestination = "Please select a valid parent destination.";
+        public const string DestinationAlreadyExists = "Destination already exists in this city.";
+        public const string InvalidDestination = "Please select a valid destination.";
+        public const string InvalidMediaFile = "Only JPG, PNG, WEBP (max 5 MB) or MP4 (max 50 MB) files are allowed.";
+        public const string InvalidDisplayOrder = "Display order must be between 0 and 1000.";
     }
 }

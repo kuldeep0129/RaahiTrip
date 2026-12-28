@@ -14,6 +14,7 @@ namespace Domain.Entity.Model.Master.Geography
         public string? MediaType { get; set; }
         public string? DestinationName { get; set; }
         public string? FilePath { get; set; }
+        public string? PublicId { get; set; }
         public int? DisplayOrder { get; set; }
     }
 }
