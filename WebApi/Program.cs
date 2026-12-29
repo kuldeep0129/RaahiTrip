@@ -32,6 +32,14 @@ using Infrastructure.Services.Geography;
 using Application.Interface.Repository.Common;
 using Infrastructure.Repository.Common;
 using Application.Interface.Services.Common;
+using Application.Interface.Repository.Profile;
+using Infrastructure.Repository.Profile;
+using Application.Interface.Services.Porfile;
+using Infrastructure.Services.Profile;
+using Application.Interface.Repository.Property;
+using Infrastructure.Repository.Property;
+using Application.Interface.Services.Property;
+using Infrastructure.Services.Property;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -149,6 +157,13 @@ builder.Services.AddScoped<IPasswordService,PasswordService>();
 builder.Services.AddScoped<IGeographyRepository,GeographyRepository>();
 builder.Services.AddScoped<IGeographyServices,GeographyServices>();
 builder.Services.AddScoped<IUnitOfWork,UnitOfWork>();
+builder.Services.AddScoped<IProfileUserRepository,ProfileUserRepository>();
+builder.Services.AddScoped<IProfileUserServices,ProfileUserServices>();
+builder.Services.AddScoped<IProfileVendorRepository,ProfileVendorRepository>();
+builder.Services.AddScoped<IProfileVendorService,ProfileVendorServices>();
+builder.Services.AddScoped<IPropertiesRepository,PropertiesRepository>();
+builder.Services.AddScoped<IPropertiesServices,PropertiesServices>();
+builder.Services.AddScoped<AccountNumberProtector>();
 
 #region Cloud Storage 
 builder.Services.AddSingleton<Application.Interface.Services.Common.IFileStorage,CloudinaryFileStorage>();

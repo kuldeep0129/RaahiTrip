@@ -49,6 +49,13 @@ namespace Domain.Common.ConstrantEnums
         Pending = 2
     }
 
+    public enum BusinessEntityType
+    {
+        Individual = 1,
+        Proprietorship = 2,
+        LLP = 3,
+        Pvt_Ltd = 4,
+    }
     public enum VendorBusinessType
     {
         Hotel = 1,

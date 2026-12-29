@@ -171,7 +171,7 @@ public sealed class AuthService : IAuthService
             _db.VendorCommissionSettings.Add(new VendorCommissionSettings { UserId = userId });
 
         if (!await _db.VendorBankAccounts.AnyAsync(x => x.UserId == userId, ct))
-            _db.VendorBankAccounts.Add(new VendorBankAccounts { UserId = userId });
+            _db.VendorBankAccounts.Add(new VendorBankAccounts { UserId = userId, IsVerified = false });
     }
 
     private static void ThrowIfFailed(IdentityResult result)

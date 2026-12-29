@@ -65,5 +65,27 @@
         public const string InvalidDestination = "Please select a valid destination.";
         public const string InvalidMediaFile = "Only JPG, PNG, WEBP (max 5 MB) or MP4 (max 50 MB) files are allowed.";
         public const string InvalidDisplayOrder = "Display order must be between 0 and 1000.";
+
+
+
+        // ---------------- UserDetails / UserAddress ----------------
+        public const string InvalidUserDetailsData = "First name (max 100), last name (max 100), display name (max 200), gender, language and 2-letter country code must be valid.";
+        public const string InvalidProfileImageUrl = "Profile image URL must be a valid https URL.";
+        public const string UserDetailsAlreadyExists = "User details already exist. Please try again.";
+        public const string CannotChangeOwnStatus = "You cannot change the status of your own account.";
+        public const string InvalidAddressData = "Address line 1 is required (max 255) and address line 2 can have max 255 characters.";
+        public const string InvalidLocation = "Please select a valid country, state and city combination.";
+        public const string AddressLimitReached = "You can keep up to 5 active addresses.";
+        // ---------------- Vendor ----------------
+        public const string InvalidVendorData = "Vendor name (max 100), business type, mobile (+91...), GST number, address (max 500), gender, language and country code must be valid.";
+        public const string InvalidVendorDocument = "Please select a valid document type and verification status.";
+        public const string DocumentFileRequired = "Document file is required.";
+        public const string InvalidDocumentFile = "Only JPG, PNG, WEBP (max 5 MB) or PDF (max 10 MB) files are allowed.";
+        public const string InvalidBankData = "Account holder name, bank name, valid IFSC code and account number (9-18 digits) are required.";
+        public const string BankAccountLimitReached = "You can keep up to 3 active bank accounts.";
+        public const string InvalidCommissionData = "Commission type, value (percentage max 100) and a valid date range are required.";
+        public const string CommissionOverlap = "Another active commission already exists for this date range.";
+        public const string PropertyTypeAlreadyExists = "This PropertyType is Already Exits.";
+        public const string InvalidPropertyType = "Invalid Property Type Data.";
     }
 }

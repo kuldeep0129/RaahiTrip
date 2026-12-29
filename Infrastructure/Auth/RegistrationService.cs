@@ -577,6 +577,7 @@ public sealed class RegistrationService : IRegistrationService
             {
                 UserId = user.Id,
                 IsActive = true,
+                IsVerified = false,
                 CreateAt = DateTime.UtcNow,
             };
             _db.Vendors.Add(vendor);

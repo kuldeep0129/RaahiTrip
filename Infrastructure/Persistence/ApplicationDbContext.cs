@@ -3,6 +3,7 @@ using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
 using Domain.Entity.Model.Authentication;
 using Domain.Entity.Model.Master.Geography;
+using Domain.Entity.Model.Property;
 using Domain.Entity.Model.User;
 using Domain.Entity.Model.Vendor;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -31,6 +32,7 @@ namespace Infrastructure.Persistence
         public DbSet<VendorCommissionSettings> VendorCommissionSettings => Set<VendorCommissionSettings>();
         public DbSet<VendorDocuments> VendorDocuments => Set<VendorDocuments>();
         public DbSet<PasswordResetSession> PasswordResetSessions => Set<PasswordResetSession>();
+        public DbSet<PropertyType> PropertyTypes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
