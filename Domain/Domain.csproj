@@ -31,7 +31,6 @@
     <Folder Include="Entity\Model\System\" />
     <Folder Include="Entity\Model\Support\" />
     <Folder Include="Entity\Model\Pricing\" />
-    <Folder Include="Entity\Model\Property\" />
   </ItemGroup>
 
 </Project>

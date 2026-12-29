@@ -24,7 +24,8 @@ namespace Domain.Entity.Model.Vendor
         public string? DocumentType { get; set; }
         public string? FilePath { get; set; }
         public string? VerificationStatus { get; set; }
-
+        public string? PublicId { get; set; }
+        public string? FileType { get; set; }
         public string? VerifiedBy { get; set; }
         [ForeignKey(nameof(VerifiedBy))]
         public ApplicationUser? VerifiedByUser { get; set; }
