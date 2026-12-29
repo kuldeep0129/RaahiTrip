@@ -65,6 +65,8 @@
         public const string InvalidDestination = "Please select a valid destination.";
         public const string InvalidMediaFile = "Only JPG, PNG, WEBP (max 5 MB) or MP4 (max 50 MB) files are allowed.";
         public const string InvalidDisplayOrder = "Display order must be between 0 and 1000.";
+        public const string InvalidEventData = "Event name (max 200), code (max 50) and valid start/end dates are required.";
+        public const string EventCodeAlreadyExists = "Event code already exists.";
 
 
 

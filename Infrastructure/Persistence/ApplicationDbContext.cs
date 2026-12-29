@@ -2,6 +2,7 @@
 using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
 using Domain.Entity.Model.Authentication;
+using Domain.Entity.Model.Master.Events;
 using Domain.Entity.Model.Master.Geography;
 using Domain.Entity.Model.Property;
 using Domain.Entity.Model.User;
@@ -33,6 +34,10 @@ namespace Infrastructure.Persistence
         public DbSet<VendorDocuments> VendorDocuments => Set<VendorDocuments>();
         public DbSet<PasswordResetSession> PasswordResetSessions => Set<PasswordResetSession>();
         public DbSet<PropertyType> PropertyTypes { get; set; }
+
+        public DbSet<Event> Events => Set<Event>();
+
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -108,6 +113,15 @@ namespace Infrastructure.Persistence
                 e.Property(x => x.OtpHash).HasMaxLength(64);
                 e.Property(x => x.RegistrationTokenHash).HasMaxLength(64);
                 e.Property(x => x.CreatedByIp).HasMaxLength(64);
+            });
+
+            // OnModelCreating
+            builder.Entity<Event>(e =>
+            {
+                e.HasIndex(x => x.EventCode).IsUnique();
+                e.HasOne(x => x.Destination).WithMany()
+                 .HasForeignKey(x => x.DestinationId)
+                 .OnDelete(DeleteBehavior.Restrict);
             });
         }
 
