@@ -45,7 +45,7 @@ namespace Application.Interface.Services.Common
             var name = Guid.NewGuid().ToString("N");
             var file = new FileDescription(name + extension, content);
             var path = $"{RootFolder}/{folder}";
-
+            
             RawUploadResult result = kind switch
             {
                 FileKind.Image => await _cloudinary.UploadAsync(
@@ -59,8 +59,18 @@ namespace Application.Interface.Services.Common
 
             if (result.Error != null || result.SecureUrl == null)
             {
-                _logger.LogError("Cloudinary upload failed: {Error}", result.Error?.Message);
-                throw new AppException("File upload failed. Please try again.", 502);
+                _logger.LogError(
+                    "Cloudinary Upload Failed. Error: {Error}, PublicId: {PublicId}, SecureUrl: {SecureUrl}, ResourceType: {ResourceType}",
+                    result.Error?.Message,
+                    result.PublicId,
+                    result.SecureUrl,
+                    kind
+                );
+
+                throw new AppException(
+                    "File upload failed. Please try again.",
+                    502
+                );
             }
 
             return new StoredFile(result.SecureUrl.AbsoluteUri, result.PublicId, kind);

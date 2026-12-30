@@ -46,7 +46,23 @@ namespace Domain.Common.ConstrantEnums
     public enum ApprovalStatusType
     {
         Accept = 1,
-        Pending = 2
+        Pending = 2,
+        Rejected = 3
+    }
+
+    public enum BusinessEntityType
+    {
+        Individual = 1,
+        Proprietorship = 2,
+        LLP = 3,
+        Pvt_Ltd = 4,
+    }
+
+    public enum VerficationStatusType
+    {
+        Accept = 1,
+        Pending = 2,
+        Rejected =3
     }
 
     public enum VendorBusinessType
@@ -61,6 +77,17 @@ namespace Domain.Common.ConstrantEnums
         Villa = 8,
         Apartment = 9,
         Lodge = 10,
+        Other = 99
+    }
+
+    public enum PropertyContactType
+    {
+        Reception = 1,
+        Reservation = 2,
+        Manager = 3,
+        Owner = 4,
+        Support = 5,
+        Emergency = 6,
         Other = 99
     }
 }
