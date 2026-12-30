@@ -1,37 +1,40 @@
 
-using Application.Interface;
-using System.Net;
-using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using Application.Common.Options;
+using Application.Interface;
+using Application.Interface.Repository.Common;
+using Application.Interface.Repository.GeoGraphy;
+using Application.Interface.Repository.Inventory;
 using Application.Interface.Services;
+using Application.Interface.Services.Common;
+using Application.Interface.Services.GeoGraphy;
+using Application.Interface.Services.Inventory;
 using Domain.Entity.Idnetity;
+using FluentValidation;
 using Infrastructure.Auth;
 using Infrastructure.BackgroundJobs;
 using Infrastructure.Emailing;
 using Infrastructure.ExternalAuth;
 using Infrastructure.Identity;
 using Infrastructure.Persistence;
+using Infrastructure.Repository.Common;
+using Infrastructure.Repository.Geography;
+using Infrastructure.Repository.Inventory;
 using Infrastructure.Security;
+using Infrastructure.Services;
+using Infrastructure.Services.Geography;
+using Infrastructure.Services.Inventory;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using WebApi.Middleware;
-using MediatR;
-using FluentValidation;
-using Application.Interface.Repository.GeoGraphy;
-using Infrastructure.Repository.Geography;
-using Application.Interface.Services.GeoGraphy;
-using Infrastructure.Services.Geography;
-using Application.Interface.Repository.Common;
-using Infrastructure.Repository.Common;
-using Application.Interface.Services.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -149,6 +152,9 @@ builder.Services.AddScoped<IPasswordService,PasswordService>();
 builder.Services.AddScoped<IGeographyRepository,GeographyRepository>();
 builder.Services.AddScoped<IGeographyServices,GeographyServices>();
 builder.Services.AddScoped<IUnitOfWork,UnitOfWork>();
+// Inventory
+builder.Services.AddScoped<IAccommodationTypeRepository, AccommodationTypeRepository>();
+builder.Services.AddScoped<IAccommodationTypeService, AccommodationTypeService>();
 
 #region Cloud Storage 
 builder.Services.AddSingleton<Application.Interface.Services.Common.IFileStorage,CloudinaryFileStorage>();
@@ -333,6 +339,25 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 #endregion
+
+
+
+#region
+builder.Services.AddScoped<
+    IRoomTypeRepository,
+    RoomTypeRepository>();
+
+builder.Services.AddScoped<
+    IRoomTypeService,
+    RoomTypeService>();
+#endregion
+builder.Services.AddScoped<
+    IRoomTypeAmenityRepository,
+    RoomTypeAmenityRepository>();
+
+builder.Services.AddScoped<
+    IRoomTypeAmenityService,
+    RoomTypeAmenityService>();
 
 var app = builder.Build();
 
