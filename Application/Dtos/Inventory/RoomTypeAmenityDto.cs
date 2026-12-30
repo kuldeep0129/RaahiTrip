@@ -1,0 +1,13 @@
+﻿namespace Application.Dtos.Inventory
+{
+    public class RoomTypeAmenityDto
+    {
+        public long Id { get; set; }
+
+        public long RoomTypeId { get; set; }
+
+        public long AmenityId { get; set; }
+
+        public DateTime CreatedAt { get; set; }
+    }
+}
