@@ -1,4 +1,5 @@
 ﻿using Application.Dtos.Common;
+using Application.Dtos.Profile;
 using Application.Interface.Repository.Profile;
 using Domain.Common.ConstrantEnums;
 using Domain.Entity.Common;
@@ -98,6 +99,47 @@ namespace Infrastructure.Repository.Profile
 
             return PageAsync(query, dto, x => x.Id, ct);
         }
+
+        #region VendorBankDetailsApproval
+
+        public async Task<PagedResult<GetVendorApproveBankDetialsDto>>GetPendingVendorBankDetailsAsync(PaginationRequestDto dto, CancellationToken ct = default)
+        {
+            var query =
+                from bank in _context.VendorBankAccounts.AsNoTracking()
+                join vendor in _context.Vendors.AsNoTracking()
+                    on bank.UserId equals vendor.userId
+                where bank.IsActive && bank.IsVerified == false
+                select new GetVendorApproveBankDetialsDto
+                {
+                    Id = bank.Id,
+                    VendorName = vendor.VendorName,
+                    Email = vendor.user != null ? vendor.user.Email : null,
+                    BankName = bank.BankName,
+                    BankNumber = bank.AccountNumberEncrypted,
+                    BankHolderName = bank.AccountHolderName,
+                    IFSCCode = bank.IFSCCode,
+                    CreateAt = bank.CreateAt
+                };
+
+            var total = await query.LongCountAsync(ct);
+
+            var skip = (int)Math.Min(((long)dto.Page - 1) * dto.PageSize,int.MaxValue);
+
+            var items = await query.OrderByDescending(x => x.Id).Skip(skip).Take(dto.PageSize).ToListAsync(ct);
+
+            return new PagedResult<GetVendorApproveBankDetialsDto>
+            {
+                Items = items,
+                TotalRecords = total
+            };
+        }
+
+        public Task<VendorBankAccounts?> GetPendingVendorBankDetailsByIdAsync(int id, CancellationToken ct = default)
+        {
+            return _context.VendorBankAccounts.FirstOrDefaultAsync(x => x.Id == id && x.IsActive && x.IsVerified == false, ct);
+        }
+
+        #endregion
         #endregion
 
         #region VendorCommission
@@ -143,5 +185,45 @@ namespace Infrastructure.Repository.Profile
 
             return new PagedResult<T> { Items = items, TotalRecords = total };
         }
+
+        #region VendorDocumentApproval
+
+        public async Task<PagedResult<GetVendorApproveDocumentDto>>  GetPendingVendorDocumentsAsync(PaginationRequestDto dto,  CancellationToken ct = default)
+        {
+            var query =   from document in _context.VendorDocuments.AsNoTracking()
+                join vendor in _context.Vendors.AsNoTracking()
+                    on document.UserId equals vendor.userId
+                where document.IsActive
+                    && document.FilePath != null
+                    && document.VerificationStatus == ApprovalStatusType.Pending.ToString()
+                select new GetVendorApproveDocumentDto
+                {
+                    Id = document.Id,
+                    VendorName = vendor.VendorName,
+                    Email = vendor.user != null ? vendor.user.Email : null,
+                    DocumentType = document.DocumentType,
+                    DocumentImage = document.FilePath,
+                    CreateAt = document.CreateAt
+                };
+
+            var total = await query.LongCountAsync(ct);
+
+            var skip = (int)Math.Min(((long)dto.Page - 1) * dto.PageSize, int.MaxValue);
+
+            var items = await query.OrderByDescending(x => x.Id).Skip(skip).Take(dto.PageSize).ToListAsync(ct);
+
+            return new PagedResult<GetVendorApproveDocumentDto>
+            {
+                Items = items,
+                TotalRecords = total
+            };
+        }
+
+        public Task<VendorDocuments?> GetPendingVendorDocumentByIdAsync(int id, CancellationToken ct = default)
+        {
+            return _context.VendorDocuments.FirstOrDefaultAsync(x => x.Id == id && x.IsActive && x.FilePath != null && x.VerificationStatus == ApprovalStatusType.Pending.ToString(), ct);
+        }
+
+        #endregion
     }
 }

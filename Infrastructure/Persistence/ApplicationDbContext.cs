@@ -34,6 +34,14 @@ namespace Infrastructure.Persistence
         public DbSet<VendorDocuments> VendorDocuments => Set<VendorDocuments>();
         public DbSet<PasswordResetSession> PasswordResetSessions => Set<PasswordResetSession>();
         public DbSet<PropertyType> PropertyTypes { get; set; }
+        public DbSet<Properties> Properties { get; set; }
+        public DbSet<PropertyMedia> PropertyMedias { get; set; }
+        public DbSet<PropertyAmenity> PropertyAmenities { get; set; }
+        public DbSet<Amenity> Amenities { get; set; }
+        public DbSet<PropertyPolicies> PropertyPolicies { get; set; }
+        public DbSet<PropertyContacts> PropertyContacts { get; set; }
+
+
 
         public DbSet<Event> Events => Set<Event>();
 
