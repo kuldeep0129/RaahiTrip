@@ -306,203 +306,197 @@ namespace Infrastructure.Migrations
                     b.ToTable("RegistrationSessions", (string)null);
                 });
 
-
-            // Inventory: AccommodationType
             modelBuilder.Entity("Domain.Entity.Model.Inventory.AccommodationType", b =>
-            {
-                b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                b.Property<DateTime>("CreateAt")
-                    .HasColumnType("datetime2");
+                    b.Property<DateTime>("CreateAt")
+                        .HasColumnType("datetime2");
 
-                b.Property<string>("CreateBy")
-                    .HasColumnType("nvarchar(max)");
+                    b.Property<string>("CreateBy")
+                        .HasColumnType("nvarchar(max)");
 
-                b.Property<string>("InventoryMode")
-                    .IsRequired()
-                    .HasMaxLength(30)
-                    .HasColumnType("nvarchar(30)");
+                    b.Property<string>("InventoryMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
-                b.Property<bool>("IsActive")
-                    .HasColumnType("bit");
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
-                b.Property<string>("TypeCode")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    b.Property<string>("TypeCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
-                b.Property<string>("TypeName")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
+                    b.Property<string>("TypeName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                b.Property<DateTime?>("UpdateAt")
-                    .HasColumnType("datetime2");
+                    b.Property<DateTime?>("UpdateAt")
+                        .HasColumnType("datetime2");
 
-                b.Property<string>("UpdateBy")
-                    .HasColumnType("nvarchar(max)");
+                    b.Property<string>("UpdateBy")
+                        .HasColumnType("nvarchar(max)");
 
-                b.HasKey("Id");
+                    b.HasKey("Id");
 
-                b.ToTable("AccommodationTypes", "Inventory");
-            });
+                    b.ToTable("AccommodationTypes", "Inventory");
+                });
 
-            // Event
-            modelBuilder.Entity("Domain.Entity.Model.Master.Events.Event", b =>
-            {
-                b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                b.Property<DateTime>("CreateAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("CreateBy")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<string>("Description")
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<int>("DestinationId")
-                    .HasColumnType("int");
-
-                b.Property<DateTime>("EndDate")
-                    .HasColumnType("date");
-
-                b.Property<string>("EventCode")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
-                b.Property<string>("EventName")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)");
-
-                b.Property<string>("EventStatus")
-                    .IsRequired()
-                    .HasMaxLength(30)
-                    .HasColumnType("nvarchar(30)");
-
-                b.Property<bool>("IsActive")
-                    .HasColumnType("bit");
-
-                b.Property<DateTime>("StartDate")
-                    .HasColumnType("date");
-
-                b.Property<DateTime?>("UpdateAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("UpdateBy")
-                    .HasColumnType("nvarchar(max)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("DestinationId");
-
-                b.HasIndex("EventCode")
-                    .IsUnique();
-
-                b.ToTable("Events");
-            });
-
-           
-     
-
-                      // Inventory: RoomType
             modelBuilder.Entity("Domain.Entity.Model.Inventory.RoomType", b =>
-            {
-                b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                b.Property<long>("AccommodationTypeId")
-                    .HasColumnType("bigint");
+                    b.Property<long>("AccommodationTypeId")
+                        .HasColumnType("bigint");
 
-                b.Property<short>("BaseOccupancy")
-                    .HasColumnType("smallint");
+                    b.Property<short>("BaseOccupancy")
+                        .HasColumnType("smallint");
 
-                b.Property<string>("BedConfiguration")
-                    .HasColumnType("nvarchar(max)");
+                    b.Property<string>("BedConfiguration")
+                        .HasColumnType("nvarchar(max)");
 
-                b.Property<DateTime>("CreateAt")
-                    .HasColumnType("datetime2(3)")
-                    .HasColumnName("CreatedAt");
+                    b.Property<DateTime>("CreateAt")
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnName("CreatedAt");
 
-                b.Property<string>("Description")
-                    .HasColumnType("nvarchar(max)");
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
 
-                b.Property<string>("InventoryMode")
-                    .IsRequired()
-                    .HasMaxLength(30)
-                    .HasColumnType("nvarchar(30)");
+                    b.Property<string>("InventoryMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
-                b.Property<short>("MaxAdults")
-                    .HasColumnType("smallint");
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
-                b.Property<short>("MaxChildren")
-                    .HasColumnType("smallint");
+                    b.Property<short>("MaxAdults")
+                        .HasColumnType("smallint");
 
-                b.Property<long>("PropertyId")
-                    .HasColumnType("bigint");
+                    b.Property<short>("MaxChildren")
+                        .HasColumnType("smallint");
 
-                b.Property<string>("RoomTypeCode")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    b.Property<long>("PropertyId")
+                        .HasColumnType("bigint");
 
-                b.Property<string>("RoomTypeName")
-                    .IsRequired()
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)");
+                    b.Property<string>("RoomTypeCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
-                b.Property<decimal?>("SizeSqFt")
-                    .HasColumnType("decimal(10,2)");
+                    b.Property<string>("RoomTypeName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
-                b.Property<short>("TotalCapacity")
-                    .HasColumnType("smallint");
+                    b.Property<decimal?>("SizeSqFt")
+                        .HasColumnType("decimal(10,2)");
 
-                b.HasKey("Id");
+                    b.Property<short>("TotalCapacity")
+                        .HasColumnType("smallint");
 
-                b.HasIndex("AccommodationTypeId");
+                    b.HasKey("Id");
 
-                b.ToTable("RoomTypes", "Inventory");
-            });
+                    b.HasIndex("AccommodationTypeId");
 
-            // Inventory: RoomTypeAmenity
+                    b.ToTable("RoomTypes", "Inventory");
+                });
+
             modelBuilder.Entity("Domain.Entity.Model.Inventory.RoomTypeAmenity", b =>
-            {
-                b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                b.Property<long>("AmenityId")
-                    .HasColumnType("bigint");
+                    b.Property<long>("AmenityId")
+                        .HasColumnType("bigint");
 
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("datetime2(3)");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
 
-                b.Property<long>("RoomTypeId")
-                    .HasColumnType("bigint");
+                    b.Property<long>("RoomTypeId")
+                        .HasColumnType("bigint");
 
-                b.HasKey("Id");
+                    b.HasKey("Id");
 
-                b.HasIndex("RoomTypeId");
+                    b.HasIndex("RoomTypeId");
 
-                b.ToTable("RoomTypeAmenities", "Inventory");
-            });
-          
-          
+                    b.ToTable("RoomTypeAmenities", "Inventory");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Model.Master.Events.Event", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreateBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DestinationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("EventCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EventName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EventStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdateBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationId");
+
+                    b.HasIndex("EventCode")
+                        .IsUnique();
+
+                    b.ToTable("Events");
+                });
+
             modelBuilder.Entity("Domain.Entity.Model.Master.Geography.Citys", b =>
                 {
                     b.Property<int>("Id")
@@ -1591,31 +1585,34 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            // Inventory: RoomType -> AccommodationType
-        
+            modelBuilder.Entity("Domain.Entity.Model.Inventory.RoomType", b =>
+                {
+                    b.HasOne("Domain.Entity.Model.Inventory.AccommodationType", null)
+                        .WithMany()
+                        .HasForeignKey("AccommodationTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
 
-            // Inventory: RoomTypeAmenity -> RoomType
             modelBuilder.Entity("Domain.Entity.Model.Inventory.RoomTypeAmenity", b =>
-            {
-                b.HasOne("Domain.Entity.Model.Inventory.RoomType", null)
-                    .WithMany()
-                    .HasForeignKey("RoomTypeId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-            });
+                {
+                    b.HasOne("Domain.Entity.Model.Inventory.RoomType", null)
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
 
-            // Event -> Destination
             modelBuilder.Entity("Domain.Entity.Model.Master.Events.Event", b =>
-            {
-                b.HasOne("Domain.Entity.Model.Master.Geography.Destinations", "Destination")
-                    .WithMany()
-                    .HasForeignKey("DestinationId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                {
+                    b.HasOne("Domain.Entity.Model.Master.Geography.Destinations", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                b.Navigation("Destination");
-            });
-        
+                    b.Navigation("Destination");
+                });
 
             modelBuilder.Entity("Domain.Entity.Model.Master.Geography.Citys", b =>
                 {
@@ -1858,15 +1855,6 @@ namespace Infrastructure.Migrations
                 {
                     b.Navigation("Details");
                 });
-          // Inventory: RoomType -> AccommodationType
-modelBuilder.Entity("Domain.Entity.Model.Inventory.RoomType", b =>
-{
-    b.HasOne("Domain.Entity.Model.Inventory.AccommodationType", null)
-        .WithMany()
-        .HasForeignKey("AccommodationTypeId")
-        .OnDelete(DeleteBehavior.Restrict)
-        .IsRequired();
-});
 
             modelBuilder.Entity("Domain.Entity.Model.Property.Amenity", b =>
                 {
