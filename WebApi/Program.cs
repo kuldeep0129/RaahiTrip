@@ -1,27 +1,59 @@
 
-using Application.Interface;
-using System.Net;
-using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using Application.Common.Options;
+using Application.Interface;
+using Application.Interface.Repository.Common;
+using Application.Interface.Repository.GeoGraphy;
+using Application.Interface.Repository.Inventory;
 using Application.Interface.Services;
+using Application.Interface.Services.Common;
+using Application.Interface.Services.GeoGraphy;
+using Application.Interface.Services.Inventory;
+using Application.Interface.Repository.Events;
+using Application.Interface.Repository.GeoGraphy;
+using Application.Interface.Repository.Profile;
+using Application.Interface.Repository.Property;
+using Application.Interface.Services;
+using Application.Interface.Services.Common;
+using Application.Interface.Services.Events;
+using Application.Interface.Services.GeoGraphy;
+using Application.Interface.Services.Porfile;
+using Application.Interface.Services.Property;
 using Domain.Entity.Idnetity;
+using FluentValidation;
 using Infrastructure.Auth;
 using Infrastructure.BackgroundJobs;
 using Infrastructure.Emailing;
 using Infrastructure.ExternalAuth;
 using Infrastructure.Identity;
 using Infrastructure.Persistence;
+using Infrastructure.Repository.Common;
+using Infrastructure.Repository.Geography;
+using Infrastructure.Repository.Inventory;
 using Infrastructure.Security;
+using Infrastructure.Services;
+using Infrastructure.Services.Geography;
+using Infrastructure.Services.Inventory;
+using Infrastructure.Repository.Events;
+using Infrastructure.Repository.Geography;
+using Infrastructure.Repository.Profile;
+using Infrastructure.Repository.Property;
+using Infrastructure.Security;
+using Infrastructure.Services.Events;
+using Infrastructure.Services.Geography;
+using Infrastructure.Services.Profile;
+using Infrastructure.Services.Property;
+using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using WebApi.Middleware;
 using MediatR;
 using FluentValidation;
@@ -162,12 +194,19 @@ builder.Services.AddScoped<IPasswordService,PasswordService>();
 builder.Services.AddScoped<IGeographyRepository,GeographyRepository>();
 builder.Services.AddScoped<IGeographyServices,GeographyServices>();
 builder.Services.AddScoped<IUnitOfWork,UnitOfWork>();
+// Inventory
+builder.Services.AddScoped<IAccommodationTypeRepository, AccommodationTypeRepository>();
+builder.Services.AddScoped<IAccommodationTypeService, AccommodationTypeService>();
 builder.Services.AddScoped<IProfileUserRepository,ProfileUserRepository>();
 builder.Services.AddScoped<IProfileUserServices,ProfileUserServices>();
 builder.Services.AddScoped<IProfileVendorRepository,ProfileVendorRepository>();
 builder.Services.AddScoped<IProfileVendorService,ProfileVendorServices>();
 builder.Services.AddScoped<IPropertiesRepository,PropertiesRepository>();
 builder.Services.AddScoped<IPropertiesServices,PropertiesServices>();
+builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<IEventServices, EventServices>();
+builder.Services.AddScoped<IAmenityRepository, AmenityRepository>();
+builder.Services.AddScoped<IAmenityService, AmenityService>();
 builder.Services.AddScoped<AccountNumberProtector>();
 
 #region Cloud Storage 
@@ -367,6 +406,23 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IPropertyEventMappingServices,
     PropertyEventMappingServices>();
+
+#region
+builder.Services.AddScoped<
+    IRoomTypeRepository,
+    RoomTypeRepository>();
+
+builder.Services.AddScoped<
+    IRoomTypeService,
+    RoomTypeService>();
+#endregion
+builder.Services.AddScoped<
+    IRoomTypeAmenityRepository,
+    RoomTypeAmenityRepository>();
+
+builder.Services.AddScoped<
+    IRoomTypeAmenityService,
+    RoomTypeAmenityService>();
 
 var app = builder.Build();
 

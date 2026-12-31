@@ -23,6 +23,10 @@ namespace Application.Interface.Services.Porfile
         Task<ApiResponse<object>> UpdateStatusVendorDocumentAsync(int id, string userId, bool isAdmin, bool isSuperAdmin, CancellationToken ct = default);
         Task<ApiResponse<object>> GetByIdVendorDocumentAsync(int id, string userId, bool isAdmin, CancellationToken ct = default);
         Task<ApiResponse<object>> GetListVendorDocumentAsync(PaginationRequestDto request, string? ownerId, string? verificationStatus, string userId, bool isAdmin, CancellationToken ct = default);
+
+        Task<ApiResponse<object>> GetPendingVendorDocumentsAsync(PaginationRequestDto request, CancellationToken ct = default);
+
+        Task<ApiResponse<object>> UpdateVendorDocumentApprovalAsync( VendorDocumentApprovalDto dto, string userId, CancellationToken ct = default);
         #endregion
 
         #region VendorBankAccount
@@ -30,6 +34,10 @@ namespace Application.Interface.Services.Porfile
         Task<ApiResponse<object>> UpdateStatusVendorBankAccountAsync(int id, string userId, bool isAdmin, bool isSuperAdmin, CancellationToken ct = default);
         Task<ApiResponse<object>> GetByIdVendorBankAccountAsync(int id, string userId, bool isAdmin, CancellationToken ct = default);
         Task<ApiResponse<object>> GetListVendorBankAccountAsync(PaginationRequestDto request, string? ownerId, string userId, bool isAdmin, CancellationToken ct = default);
+
+        Task<ApiResponse<object>> GetPendingVendorBankDetailsAsync(PaginationRequestDto request, CancellationToken ct = default);
+
+        Task<ApiResponse<object>> UpdateVendorBankDetailsApprovalAsync(VendorBankDetailsApprovalDto dto, string userId, CancellationToken ct = default);
         #endregion
 
         #region VendorCommission
@@ -38,5 +46,8 @@ namespace Application.Interface.Services.Porfile
         Task<ApiResponse<object>> GetByIdVendorCommissionAsync(int id, string userId, bool isAdmin, CancellationToken ct = default);
         Task<ApiResponse<object>> GetListVendorCommissionAsync(PaginationRequestDto request, string? ownerId, string userId, bool isAdmin, CancellationToken ct = default);
         #endregion
+
+
+
     }
 }

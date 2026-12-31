@@ -365,6 +365,49 @@ namespace Infrastructure.Services.Profile
 
             return Paged(result.Items.Select(ToDto).ToList(), request, result.TotalRecords);
         }
+
+        #region VendorDocumentApproval
+
+        public async Task<ApiResponse<object>> GetPendingVendorDocumentsAsync(PaginationRequestDto request, CancellationToken ct = default)
+        {
+            if (!IsValidPage(request))
+                return Fail(AppMessages.InvalidPaginationParemeters);
+
+            var result = await _repository.GetPendingVendorDocumentsAsync(request, ct);
+
+            return Paged(result.Items, request, result.TotalRecords);
+        }
+
+
+        public async Task<ApiResponse<object>> UpdateVendorDocumentApprovalAsync(VendorDocumentApprovalDto dto,string userId,CancellationToken ct = default)
+        {
+            if (dto == null)
+                return Fail(AppMessages.RequestBodyNull);
+
+            if (dto.Id <= 0)
+                return Fail(AppMessages.InvalidId);
+
+            if (!Enum.IsDefined(dto.Status)|| dto.Status == ApprovalStatusType.Pending)
+                return Fail(AppMessages.InvalidDocumentApproval);
+
+            var document = await _repository.GetPendingVendorDocumentByIdAsync(dto.Id, ct);
+
+            if (document == null)
+                return NotFound();
+
+            SetVerification(document, dto.Status, userId);
+
+            document.UpdateAt = DateTime.UtcNow;
+            document.UpdateBy = userId;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return Ok(AppMessages.DocumentApprovalUpdated);
+        }
+
+        #endregion
+
+
         #endregion
 
         #region VendorBankAccount
@@ -479,6 +522,43 @@ namespace Infrastructure.Services.Profile
 
             return Paged(result.Items.Select(ToDto).ToList(), request, result.TotalRecords);
         }
+
+        #region VendorBankDetailsApproval
+
+        public async Task<ApiResponse<object>> GetPendingVendorBankDetailsAsync(PaginationRequestDto request, CancellationToken ct = default)
+        {
+            if (!IsValidPage(request))
+                return Fail(AppMessages.InvalidPaginationParemeters);
+
+            var result = await _repository.GetPendingVendorBankDetailsAsync(request, ct);
+
+            return Paged(result.Items,request,result.TotalRecords);
+        }
+
+        public async Task<ApiResponse<object>> UpdateVendorBankDetailsApprovalAsync(VendorBankDetailsApprovalDto dto,string userId,CancellationToken ct = default)
+        {
+            if (dto == null)
+                return Fail(AppMessages.RequestBodyNull);
+
+            if (dto.Id <= 0)
+                return Fail(AppMessages.InvalidId);
+
+            var bank = await _repository.GetPendingVendorBankDetailsByIdAsync(dto.Id, ct);
+
+            if (bank == null)
+                return NotFound();
+           
+           bank.IsVerified = !bank.IsVerified;
+
+            bank.UpdateAt = DateTime.UtcNow;
+            bank.UpdateBy = userId;
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return Ok(AppMessages.DocumentApprovalUpdated);
+        }
+
+        #endregion
         #endregion
 
         #region VendorCommission
@@ -677,6 +757,8 @@ namespace Infrastructure.Services.Profile
             ApprovalStatus = x.ApprovalStatus,
             IsActive = x.IsActive
         };
+
+      
         #endregion
     }
 }

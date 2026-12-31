@@ -160,6 +160,57 @@ namespace WebApi.Controlleres
 
         #endregion
 
+        #region VendorDocumentApproval
+
+        [HttpPost("Get-Pending-VendorDocument")]
+        [Authorize(Roles = AdminRoles)]
+        public async Task<IActionResult> GetPendingVendorDocuments([FromQuery] PaginationRequestDto dto, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(UserId))
+                return Unauthorized();
+
+            return Send(await _service.GetPendingVendorDocumentsAsync(dto, ct));
+        }
+
+
+        [HttpPost("Update-VendorDocument-Approval")]
+        [Authorize(Roles = AdminRoles)]
+        public async Task<IActionResult> UpdateVendorDocumentApproval([FromBody] VendorDocumentApprovalDto dto, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(UserId))
+                return Unauthorized();
+
+            return Send(await _service.UpdateVendorDocumentApprovalAsync(dto, UserId, ct));
+        }
+
+
+        #endregion
+
+
+        #region VendorBankDetailsApproval
+
+        [HttpPost("Get-Pending-VendorBankDetails")]
+        [Authorize(Roles = AdminRoles)]
+        public async Task<IActionResult> GetPendingVendorBankDetails([FromQuery] PaginationRequestDto dto, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(UserId))
+                return Unauthorized();
+
+            return Send(await _service.GetPendingVendorBankDetailsAsync(dto, ct));
+        }
+
+        [HttpPost("Update-VendorBankDetails-Approval")]
+        [Authorize(Roles = AdminRoles)]
+        public async Task<IActionResult> UpdateVendorBankDetailsApproval([FromBody] VendorBankDetailsApprovalDto dto, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(UserId))
+                return Unauthorized();
+
+            return Send(await _service.UpdateVendorBankDetailsApprovalAsync(dto, UserId, ct));
+        }
+
+        #endregion
+
         #region Common
         private string? UserId => User.FindFirstValue("sub");
         private bool IsSuperAdmin => User.IsInRole(AppRoles.SuperAdmin);

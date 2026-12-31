@@ -89,5 +89,69 @@
         public const string CommissionOverlap = "Another active commission already exists for this date range.";
         public const string PropertyTypeAlreadyExists = "This PropertyType is Already Exits.";
         public const string InvalidPropertyType = "Invalid Property Type Data.";
+
+        // Vendor Document Approval
+        public const string InvalidDocumentApproval = "Please select a valid document approval status.";
+        public const string DocumentApprovalUpdated = "Vendor document approval status updated successfully.";
+
+        public const string InvalidPropertyData = "Property name (max 200), address, postal code, location, timings, star rating (0-5) and https location link must be valid.";
+        public const string PropertyAlreadyExists = "This property already exists in this destination.";
+        public const string VendorNotAvailable = "An active vendor profile is required to add a property.";
+        public const string PropertyNotPending = "Only pending properties can be approved or rejected.";
+        public const string PropertyApproved = "Property approved successfully.";
+        public const string PropertyRejected = "Property rejected successfully.";
+
+        // ---------------- Property Media ----------------
+
+        public const string InvalidPropertyMedia = "Please provide a valid property and media file.";
+        public const string PropertyMediaFileRequired = "Property media file is required.";
+        public const string PropertyMediaFileSizeExceeded = "Property media file size cannot exceed 20 MB.";
+        public const string InvalidPropertyMediaFile = "Only valid image and video files are allowed.";
+        public const string PropertyMediaUploaded = "Property media uploaded successfully.";
+        public const string PropertyMediaUpdated = "Property media updated successfully.";
+        public const string PropertyMediaDeleted = "Property media deleted successfully.";
+        public const string PropertyMediaPrimaryUpdated = "Primary property media updated successfully.";
+        public const string PropertyMediaOrderUpdated = "Property media display order updated successfully.";
+        public const string PropertyMediaNotFound = "Property media not found.";
+        public const string PropertyMediaUnauthorized = "You are not authorized to manage this property's media.";
+        public const string InvalidPropertyMediaOrder = "Display order must be a valid non-negative number.";
+        public const string DuplicatePropertyMediaId = "Duplicate media Id found.";
+        public const string PropertyMediaListMismatch = "Media list does not match this property.";
+        public const string PropertyNotAvailableForCustomer = "This property is not available.";
+        public const string PropertyMediaFetchSuccess = "Property media fetched successfully.";
+        public const string PropertyPrimaryMediaNotFound = "Primary property media not found.";
+        public const string PropertyMediaListFetchSuccess = "Property media list fetched successfully.";
+
+        public const string AmenityCreated = "Amenity created successfully.";
+        public const string AmenityUpdated = "Amenity updated successfully.";
+        public const string AmenityStatusUpdated = "Amenity status updated successfully.";
+        public const string AmenityFetched = "Amenity fetched successfully.";
+        public const string AmenityListFetched = "Amenities fetched successfully.";
+
+        public const string AmenityNotFound = "Amenity not found.";
+        public const string AmenityAlreadyExists = "Amenity with this name or code already exists.";
+        public const string InvalidAmenity = "Please provide valid amenity details.";
+        public const string InvalidAmenityIds = "One or more selected amenities are invalid or inactive.";
+
+        public const string PropertyNotFound = "Property not found.";
+        public const string PropertyUnauthorized = "You are not authorized to manage this property.";
+        public const string PropertyAmenitiesUpdated = "Property amenities updated successfully.";
+        public const string PropertyAmenitiesFetched = "Property amenities fetched successfully.";
+
+        public const string DuplicateAmenityIds = "Duplicate amenity IDs are not allowed.";
+
+
+        // ---------------- Property Policy ----------------
+
+        public const string InvalidPropertyPolicy ="Policy type (max 50), policy title (max 150) and policy description (max 4000 characters) are required.";
+        public const string PropertyPolicyAlreadyExists ="A policy with this type and title already exists for this property.";
+        public const string PropertyPolicyCreated ="Property policy created successfully.";
+        public const string PropertyPolicyUpdated ="Property policy updated successfully.";
+
+        // ---------------- Property Contact ----------------
+        public const string InvalidPropertyContact = "Contact name (max 100), phone (+91...), valid email (optional, max 256) and contact type are required.";
+        public const string PropertyContactAlreadyExists = "This contact already exists for this property.";
+        public const string PropertyContactConflict = "The contact was changed by another request. Please refresh and try again.";
+        public const string PrimaryContactNotFound = "Primary contact not found.";
     }
 }
