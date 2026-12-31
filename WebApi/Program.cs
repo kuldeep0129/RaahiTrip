@@ -40,6 +40,11 @@ using Application.Interface.Repository.Property;
 using Infrastructure.Repository.Property;
 using Application.Interface.Services.Property;
 using Infrastructure.Services.Property;
+using Application.Interface.Services.Events;
+using Infrastructure.Services.Events;
+using Application.Interface.Repository.Events;
+using Infrastructure.Repository.Events;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -348,6 +353,20 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 #endregion
+
+
+builder.Services.AddScoped<IEventServices, EventServices>();
+builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<IEventZoneRepository, EventZoneRepository>();
+builder.Services.AddScoped<IEventZoneServices, EventZoneServices>();
+
+builder.Services.AddScoped<
+    IPropertyEventMappingRepository,
+    PropertyEventMappingRepository>();
+
+builder.Services.AddScoped<
+    IPropertyEventMappingServices,
+    PropertyEventMappingServices>();
 
 var app = builder.Build();
 
