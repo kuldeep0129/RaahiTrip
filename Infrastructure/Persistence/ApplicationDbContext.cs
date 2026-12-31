@@ -10,7 +10,7 @@ using Domain.Entity.Model.User;
 using Domain.Entity.Model.Vendor;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using System.Reflection.Emit;
 namespace Infrastructure.Persistence
 {
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>,IApplicationDbContext
@@ -26,6 +26,12 @@ namespace Infrastructure.Persistence
         public DbSet<RoomType> RoomTypes => Set<RoomType>();
         //public DbSet<Property> Properties => Set<Property>();
         public DbSet<RoomTypeAmenity> RoomTypeAmenities => Set<RoomTypeAmenity>();
+        public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
+        public DbSet<InventoryDaily> InventoryDailies => Set<InventoryDaily>();
+        public DbSet<InventoryBlock> InventoryBlocks => Set<InventoryBlock>();
+        public DbSet<InventoryHold> InventoryHolds => Set<InventoryHold>();
+        public DbSet<InventoryTransaction> InventoryTransactions
+    => Set<InventoryTransaction>();
         public DbSet<UserDetails> UserDetails => Set<UserDetails>();
         public DbSet<UserAddresses> UserAddresses => Set<UserAddresses>();
 
@@ -65,6 +71,7 @@ namespace Infrastructure.Persistence
                 e.Property(x => x.Longitude).HasPrecision(9, 6);
             });
 
+            #region RoomType
             builder.Entity<RoomType>(entity =>
             {
                 entity.ToTable("RoomTypes", "Inventory");
@@ -117,7 +124,9 @@ namespace Infrastructure.Persistence
                     .HasForeignKey(x => x.AccommodationTypeId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
-            #region
+
+            #endregion
+            #region RoomTypeAmenity
             builder.Entity<RoomTypeAmenity>(entity =>
             {
                 entity.ToTable("RoomTypeAmenities", "Inventory");
@@ -142,6 +151,276 @@ namespace Infrastructure.Persistence
             });
             #endregion
 
+
+            #region InventoryUnit
+
+            builder.Entity<InventoryUnit>(entity =>
+            {
+                entity.ToTable("InventoryUnits", "Inventory");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.RoomTypeId)
+                    .IsRequired();
+
+                entity.Property(x => x.UnitCode)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.Property(x => x.UnitName)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(x => x.FloorOrZone)
+                    .HasMaxLength(50);
+
+                entity.Property(x => x.PhysicalStatus)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.Property(x => x.IsActive)
+                    .HasDefaultValue(true);
+
+                entity.Property(x => x.CreatedAt)
+                    .HasColumnType("datetime2(3)")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                entity.HasIndex(x => new { x.RoomTypeId, x.UnitCode })
+                    .IsUnique();
+
+                entity.HasOne<RoomType>()
+                    .WithMany()
+                    .HasForeignKey(x => x.RoomTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+
+            #endregion
+
+
+# region InventoryDaily
+
+            builder.Entity<InventoryDaily>(entity =>
+            {
+                entity.ToTable("InventoryDaily", "Inventory");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.RoomTypeId)
+                    .IsRequired();
+
+                entity.Property(x => x.InventoryDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(x => x.TotalUnits)
+                    .IsRequired();
+
+                entity.Property(x => x.BlockedUnits)
+                    .HasDefaultValue(0);
+
+                entity.Property(x => x.HeldUnits)
+                    .HasDefaultValue(0);
+
+                entity.Property(x => x.BookedUnits)
+                    .HasDefaultValue(0);
+
+                entity.Property(x => x.Version)
+                    .IsRowVersion();
+
+                entity.Property(x => x.IsActive)
+                    .HasDefaultValue(true);
+
+                entity.Property(x => x.CreatedAt)
+                    .HasColumnType("datetime2(3)")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                entity.HasIndex(x => new
+                {
+                    x.RoomTypeId,
+                    x.InventoryDate
+                }).IsUnique();
+
+                entity.HasOne<RoomType>()
+                    .WithMany()
+                    .HasForeignKey(x => x.RoomTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+            #endregion
+
+            #region
+            builder.Entity<InventoryHold>(entity =>
+            {
+                entity.ToTable("InventoryHolds", "Inventory");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.BookingId)
+                    .IsRequired(false);
+
+                entity.Property(x => x.RoomTypeId)
+                    .IsRequired();
+
+                entity.Property(x => x.CheckInDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(x => x.CheckOutDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(x => x.Quantity)
+                    .IsRequired();
+
+                entity.Property(x => x.ExpiresAt)
+                    .HasColumnType("datetime2(3)")
+                    .IsRequired();
+
+                entity.Property(x => x.HoldStatus)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.Property(x => x.CreatedAt)
+                    .HasColumnType("datetime2(3)")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                entity.HasOne<RoomType>()
+                    .WithMany()
+                    .HasForeignKey(x => x.RoomTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => new
+                {
+                    x.RoomTypeId,
+                    x.CheckInDate,
+                    x.CheckOutDate,
+                    x.HoldStatus
+                });
+
+                entity.HasIndex(x => x.ExpiresAt);
+            });
+            #endregion
+
+            #region InventoryBlock
+            builder.Entity<InventoryBlock>(entity =>
+            {
+                entity.ToTable("InventoryBlocks", "Inventory");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.RoomTypeId)
+                    .IsRequired();
+
+                entity.Property(x => x.InventoryUnitId)
+                    .IsRequired(false);
+
+                entity.Property(x => x.StartDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(x => x.EndDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(x => x.Quantity)
+                    .IsRequired();
+
+                entity.Property(x => x.BlockReason)
+                    .HasMaxLength(250)
+                    .IsRequired();
+
+                entity.Property(x => x.IsActive)
+                    .HasDefaultValue(true);
+
+                entity.Property(x => x.CreatedAt)
+                    .HasColumnType("datetime2(3)")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                entity.HasOne<RoomType>()
+                    .WithMany()
+                    .HasForeignKey(x => x.RoomTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<InventoryUnit>()
+                    .WithMany()
+                    .HasForeignKey(x => x.InventoryUnitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => new
+                {
+                    x.RoomTypeId,
+                    x.StartDate,
+                    x.EndDate
+                });
+            });
+
+            #endregion
+
+
+            #region InventoryTransaction
+            builder.Entity<InventoryTransaction>(entity =>
+            {
+                entity.ToTable("InventoryTransactions", "Inventory");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.RoomTypeId)
+                    .IsRequired();
+
+                entity.Property(x => x.TransactionType)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.Property(x => x.TransactionDate)
+                    .HasColumnType("datetime2(3)")
+                    .IsRequired();
+
+                entity.Property(x => x.Quantity)
+                    .IsRequired();
+
+                entity.Property(x => x.ReferenceType)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.Property(x => x.Remarks)
+                    .HasMaxLength(500)
+                    .IsRequired(false);
+
+                entity.Property(x => x.CreatedAt)
+                    .HasColumnType("datetime2(3)")
+                    .IsRequired();
+
+                entity.HasOne<RoomType>()
+                    .WithMany()
+                    .HasForeignKey(x => x.RoomTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => x.RoomTypeId);
+
+                entity.HasIndex(x => x.TransactionDate);
+
+                entity.HasIndex(x => x.TransactionType);
+
+                entity.HasIndex(x => x.BookingItemId);
+            });
+
+
+            #endregion
             builder.Entity<VendorCommissionSettings>()
                 .Property(x => x.CommissionValue).HasPrecision(18, 2);
 

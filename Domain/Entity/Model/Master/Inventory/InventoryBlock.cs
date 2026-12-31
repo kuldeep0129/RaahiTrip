@@ -1,12 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Domain.Entity.Model.Master.Inventory
+﻿namespace Domain.Entity.Model.Inventory
 {
-    internal class InventoryBlock
+    public class InventoryBlock
     {
+        public long Id { get; set; }
+
+        public long RoomTypeId { get; set; }
+
+        public long? InventoryUnitId { get; set; }
+
+        public DateTime StartDate { get; set; }
+
+        public DateTime EndDate { get; set; }
+
+        public int Quantity { get; set; }
+
+        public string BlockReason { get; set; } = string.Empty;
+
+        public bool IsActive { get; set; } = true;
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }
