@@ -2,20 +2,16 @@
 using Application.Common.Options;
 using Application.Interface;
 using Application.Interface.Repository.Common;
-using Application.Interface.Repository.GeoGraphy;
-using Application.Interface.Repository.Inventory;
-using Application.Interface.Services;
-using Application.Interface.Services.Common;
-using Application.Interface.Services.GeoGraphy;
-using Application.Interface.Services.Inventory;
 using Application.Interface.Repository.Events;
 using Application.Interface.Repository.GeoGraphy;
+using Application.Interface.Repository.Inventory;
 using Application.Interface.Repository.Profile;
 using Application.Interface.Repository.Property;
 using Application.Interface.Services;
 using Application.Interface.Services.Common;
 using Application.Interface.Services.Events;
 using Application.Interface.Services.GeoGraphy;
+using Application.Interface.Services.Inventory;
 using Application.Interface.Services.Porfile;
 using Application.Interface.Services.Property;
 using Domain.Entity.Idnetity;
@@ -27,22 +23,18 @@ using Infrastructure.ExternalAuth;
 using Infrastructure.Identity;
 using Infrastructure.Persistence;
 using Infrastructure.Repository.Common;
-using Infrastructure.Repository.Geography;
-using Infrastructure.Repository.Inventory;
-using Infrastructure.Security;
-using Infrastructure.Services;
-using Infrastructure.Services.Geography;
-using Infrastructure.Services.Inventory;
 using Infrastructure.Repository.Events;
 using Infrastructure.Repository.Geography;
+using Infrastructure.Repository.Inventory;
 using Infrastructure.Repository.Profile;
 using Infrastructure.Repository.Property;
 using Infrastructure.Security;
+using Infrastructure.Services;
 using Infrastructure.Services.Events;
 using Infrastructure.Services.Geography;
+using Infrastructure.Services.Inventory;
 using Infrastructure.Services.Profile;
 using Infrastructure.Services.Property;
-using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -373,15 +365,15 @@ builder.Services.AddSwaggerGen(options =>
 
 
 
-#region
-builder.Services.AddScoped<
+#region Inventory
+ builder.Services.AddScoped<
     IRoomTypeRepository,
     RoomTypeRepository>();
 
 builder.Services.AddScoped<
     IRoomTypeService,
     RoomTypeService>();
-#endregion
+
 builder.Services.AddScoped<
     IRoomTypeAmenityRepository,
     RoomTypeAmenityRepository>();
@@ -390,6 +382,44 @@ builder.Services.AddScoped<
     IRoomTypeAmenityService,
     RoomTypeAmenityService>();
 
+builder.Services.AddScoped<
+    IInventoryUnitRepository,
+    InventoryUnitRepository>();
+
+builder.Services.AddScoped<
+    IInventoryUnitService,
+    InventoryUnitService>();
+builder.Services.AddScoped<
+    IInventoryDailyRepository,
+    InventoryDailyRepository>();
+
+builder.Services.AddScoped<
+    IInventoryDailyService,
+    InventoryDailyService>();
+
+
+builder.Services.AddScoped<
+    IInventoryBlockRepository,
+    InventoryBlockRepository>();
+
+builder.Services.AddScoped<
+    IInventoryBlockService,
+    InventoryBlockService>();
+builder.Services.AddScoped<
+    IInventoryHoldRepository,
+    InventoryHoldRepository>();
+
+builder.Services.AddScoped<
+    IInventoryHoldService,
+    InventoryHoldService>();
+builder.Services.AddScoped<
+    IInventoryTransactionRepository,
+    InventoryTransactionRepository>();
+
+builder.Services.AddScoped<
+    IInventoryTransactionService,
+    InventoryTransactionService>();
+#endregion
 var app = builder.Build();
 
 if (knownProxies.Length > 0)

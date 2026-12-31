@@ -1,12 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿
+namespace Domain.Entity.Model.Inventory;
 
-namespace Domain.Entity.Model.Master.Inventory
+public class InventoryTransaction
 {
-    internal class InventoryTransaction
-    {
-    }
+    public long Id { get; set; }
+
+    public long RoomTypeId { get; set; }
+
+    public long? BookingItemId { get; set; }
+
+    public string TransactionType { get; set; } = string.Empty;
+
+    public DateTime TransactionDate { get; set; }
+
+    public int Quantity { get; set; }
+
+    public string ReferenceType { get; set; } = string.Empty;
+
+    public long? ReferenceId { get; set; }
+
+    public string? Remarks { get; set; }
+
+    public DateTime CreatedAt { get; set; }
 }

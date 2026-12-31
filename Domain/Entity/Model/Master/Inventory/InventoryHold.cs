@@ -1,12 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Domain.Entity.Model.Master.Inventory
+﻿namespace Domain.Entity.Model.Inventory
 {
-    internal class InventoryHold
+    public class InventoryHold
     {
+        public long Id { get; set; }
+
+        public long? BookingId { get; set; }
+
+        public long RoomTypeId { get; set; }
+
+        public DateTime CheckInDate { get; set; }
+
+        public DateTime CheckOutDate { get; set; }
+
+        public int Quantity { get; set; }
+
+        public DateTime ExpiresAt { get; set; }
+
+        public string HoldStatus { get; set; } = "ACTIVE";
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }
