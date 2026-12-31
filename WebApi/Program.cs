@@ -1,19 +1,24 @@
 
 using Application.Common.Options;
 using Application.Interface;
+using Application.Interface.Repository.Booking;
 using Application.Interface.Repository.Common;
 using Application.Interface.Repository.Events;
 using Application.Interface.Repository.GeoGraphy;
 using Application.Interface.Repository.Inventory;
+using Application.Interface.Repository.Price;
 using Application.Interface.Repository.Profile;
 using Application.Interface.Repository.Property;
 using Application.Interface.Services;
+using Application.Interface.Services.Booking;
 using Application.Interface.Services.Common;
 using Application.Interface.Services.Events;
 using Application.Interface.Services.GeoGraphy;
 using Application.Interface.Services.Inventory;
 using Application.Interface.Services.Porfile;
+using Application.Interface.Services.Price;
 using Application.Interface.Services.Property;
+using Application.Services.Pricing;
 using Domain.Entity.Idnetity;
 using FluentValidation;
 using Infrastructure.Auth;
@@ -22,17 +27,22 @@ using Infrastructure.Emailing;
 using Infrastructure.ExternalAuth;
 using Infrastructure.Identity;
 using Infrastructure.Persistence;
+using Infrastructure.Repository.Booking;
 using Infrastructure.Repository.Common;
 using Infrastructure.Repository.Events;
 using Infrastructure.Repository.Geography;
 using Infrastructure.Repository.Inventory;
+using Infrastructure.Repository.Price;
+using Infrastructure.Repository.Pricing;
 using Infrastructure.Repository.Profile;
 using Infrastructure.Repository.Property;
 using Infrastructure.Security;
 using Infrastructure.Services;
+using Infrastructure.Services.Booking;
 using Infrastructure.Services.Events;
 using Infrastructure.Services.Geography;
 using Infrastructure.Services.Inventory;
+using Infrastructure.Services.Price;
 using Infrastructure.Services.Profile;
 using Infrastructure.Services.Property;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -47,27 +57,6 @@ using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using WebApi.Middleware;
-using MediatR;
-using FluentValidation;
-using Application.Interface.Repository.GeoGraphy;
-using Infrastructure.Repository.Geography;
-using Application.Interface.Services.GeoGraphy;
-using Infrastructure.Services.Geography;
-using Application.Interface.Repository.Common;
-using Infrastructure.Repository.Common;
-using Application.Interface.Services.Common;
-using Application.Interface.Repository.Profile;
-using Infrastructure.Repository.Profile;
-using Application.Interface.Services.Porfile;
-using Infrastructure.Services.Profile;
-using Application.Interface.Repository.Property;
-using Infrastructure.Repository.Property;
-using Application.Interface.Services.Property;
-using Infrastructure.Services.Property;
-using Application.Interface.Services.Events;
-using Infrastructure.Services.Events;
-using Application.Interface.Repository.Events;
-using Infrastructure.Repository.Events;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -201,11 +190,61 @@ builder.Services.AddScoped<IAmenityRepository, AmenityRepository>();
 builder.Services.AddScoped<IAmenityService, AmenityService>();
 builder.Services.AddScoped<AccountNumberProtector>();
 
+
+builder.Services.AddScoped<ICancellationPolicyRepository, CancellationPolicyRepository>();
+builder.Services.AddScoped<ICancellationPolicyService, CancellationPolicyService>();
+builder.Services.AddScoped<ICancellationPolicyRuleService, CancellationPolicyRuleService>(); 
+builder.Services.AddScoped<IRatePlanRepository, RatePlanRepository>();
+builder.Services.AddScoped<IRatePlanService, RatePlanService>();
+builder.Services.AddScoped<IRatePlanDailyPriceService, RatePlanDailyPriceService>();
+builder.Services.AddScoped<IBookingRepository, BookingRepository>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IBookingGuestRepository, BookingGuestRepository>();
+builder.Services.AddScoped<IBookingGuestService, BookingGuestService>();
+
 #region Cloud Storage 
 builder.Services.AddSingleton<Application.Interface.Services.Common.IFileStorage,CloudinaryFileStorage>();
 #endregion
 
+// ===============================
+// BOOKING MODULE - REPOSITORIES
+// ===============================
 
+builder.Services.AddScoped<IBookingAllocationRepository, BookingAllocationRepository>();
+builder.Services.AddScoped<IBookingCancellationRepository, BookingCancellationRepository>();
+builder.Services.AddScoped<IBookingDocumentRepository, BookingDocumentRepository>();
+builder.Services.AddScoped<IBookingItemNightRepository, BookingItemNightRepository>();
+builder.Services.AddScoped<IBookingItemRepository, BookingItemRepository>();
+builder.Services.AddScoped<IBookingStatusHistoryRepository, BookingStatusHistoryRepository>();
+
+// Booking Unit Of Work
+builder.Services.AddScoped<IBookingUnitOfWork>(sp =>
+    sp.GetRequiredService<IBookingAllocationRepository>());
+
+// ===============================
+// BOOKING MODULE - SERVICES
+// ===============================
+
+builder.Services.AddScoped<IBookingAllocationService, BookingAllocationService>();
+builder.Services.AddScoped<IBookingCancellationService, BookingCancellationService>();
+builder.Services.AddScoped<IBookingDocumentService, BookingDocumentService>();
+builder.Services.AddScoped<IBookingItemNightService, BookingItemNightService>();
+builder.Services.AddScoped<IBookingItemService, BookingItemService>();
+builder.Services.AddScoped<IBookingStatusHistoryService, BookingStatusHistoryService>();
+
+// ===============================
+// EVENT DATE RULE
+// ===============================
+
+builder.Services.AddScoped<IEventDateRuleRepository, EventDateRuleRepository>();
+builder.Services.AddScoped<IEventDateRuleServices, EventDateRuleServices>();
+
+// ===============================
+// PROPERTY POLICY
+// ===============================
+
+builder.Services.AddScoped<IPropertyPolicyRepository, PropertyPolicyRepository>();
+builder.Services.AddScoped<IPropertyPolicyService, PropertyPolicyService>();
 #endregion
 
 #region GLOBAL EXCEPTION HANDLING

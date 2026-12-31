@@ -2,9 +2,11 @@
 using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
 using Domain.Entity.Model.Authentication;
+using Domain.Entity.Model.Booking;
 using Domain.Entity.Model.Inventory;
 using Domain.Entity.Model.Master.Events;
 using Domain.Entity.Model.Master.Geography;
+using Domain.Entity.Model.Pricing;
 using Domain.Entity.Model.Property;
 using Domain.Entity.Model.User;
 using Domain.Entity.Model.Vendor;
@@ -50,9 +52,18 @@ namespace Infrastructure.Persistence
         public DbSet<Amenity> Amenities { get; set; }
         public DbSet<PropertyPolicies> PropertyPolicies { get; set; }
         public DbSet<PropertyContacts> PropertyContacts { get; set; }
-
-
-
+        public DbSet<Bookings> Bookings { get; set; }
+        public DbSet<BookingItem> BookingItems { get; set; }
+        public DbSet<BookingGuests> BookingGuests { get; set; }
+        public DbSet<BookingItemAllocations> BookingItemAllocations { get; set; }
+        public DbSet<BookingStatusHistory> BookingStatusHistories { get; set; }
+        public DbSet<BookingCancellations> BookingCancellations { get; set; }
+        public DbSet<BookingDocument> BookingDocuments { get; set; }
+        public DbSet<BookingItemNights> BookingItemNights { get; set; }
+        public DbSet<CancellationPolicy> CancellationPolicies  => Set<CancellationPolicy>();
+        public DbSet<CancellationPolicyRule> CancellationPolicyRules => Set<CancellationPolicyRule>();
+       public DbSet<RatePlan> RatePlans   => Set<RatePlan>();
+        public DbSet<RatePlanDailyPrice> RatePlanDailyPrices   => Set<RatePlanDailyPrice>();
         public DbSet<Event> Events => Set<Event>();
         public DbSet<EventZone> EventZones => Set<EventZone>();
         public DbSet<PropertyEventMapping> PropertyEventMappings

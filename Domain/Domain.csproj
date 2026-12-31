@@ -25,12 +25,10 @@
   <ItemGroup>
     <Folder Include="Entity\Model\Inventory\" />
     <Folder Include="Entity\Model\Events\" />
-    <Folder Include="Entity\Model\Booking\" />
     <Folder Include="Entity\Model\Finance\" />
     <Folder Include="Entity\Model\Marketing\" />
     <Folder Include="Entity\Model\System\" />
     <Folder Include="Entity\Model\Support\" />
-    <Folder Include="Entity\Model\Pricing\" />
   </ItemGroup>
 
 </Project>

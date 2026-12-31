@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace Domain.Common.ConstrantEnums
@@ -89,5 +90,143 @@ namespace Domain.Common.ConstrantEnums
         Support = 5,
         Emergency = 6,
         Other = 99
+    }
+
+    public enum PropertyApprovalStatus
+    {
+        Pending = 1,
+        Approved = 2,
+        Rejected = 3,
+        UnderReview = 4,
+        Suspended = 5
+    }
+
+    //Bookings
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum BookingStatus
+    {
+        Pending = 1,
+        PaymentPending = 2,
+        Confirmed = 3,
+        PartiallyConfirmed = 4,
+        OnHold = 5,
+        Failed = 6,
+        Cancelled = 7,
+        Completed = 8,
+        NoShow = 9,
+        Expired = 10
+    }
+    //Bookings
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum BookingSource
+    {
+        Website = 1,
+        AndroidApp = 2,
+        IOSApp = 3,
+        AdminPanel = 4,
+        PartnerApi = 5,
+        CallCenter = 6,
+        WalkIn = 7
+    }
+
+    //BookingItems
+
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum BookingItemStatus
+    {
+        Pending = 1,
+        Confirmed = 2,
+        Rejected = 3,
+        Cancelled = 4,
+        CheckedIn = 5,
+        CheckedOut = 6,
+        NoShow = 7,
+        Completed = 8
+    }
+
+    //BookingGuests
+    public enum BookingGuestType
+    {
+        PrimaryGuest = 1,
+        Adult = 2,
+        Child = 3,
+        Infant = 4
+    }
+
+    //BookingItemAllocations
+    public enum BookingAllocationStatus
+    {
+        Pending = 1,
+        Assigned = 2,
+        Reassigned = 3,
+        Released = 4,
+        Cancelled = 5
+    }
+
+    //BookingCancellations
+
+    public enum BookingCancellationStatus
+    {
+        Requested = 1,
+        UnderReview = 2,
+        Approved = 3,
+        Rejected = 4,
+        RefundPending = 5,
+        Refunded = 6,
+        Closed = 7
+    }
+
+    //BookingCancellations
+    public enum BookingCancellationReason
+    {
+        CustomerRequest = 1,
+        ChangeOfPlans = 2,
+        IncorrectBooking = 3,
+        DuplicateBooking = 4,
+        PaymentIssue = 5,
+        PropertyUnavailable = 6,
+        PropertyRejected = 7,
+        ServiceIssue = 8,
+        Other = 9
+    }
+
+
+    //BookingDocuments
+    public enum BookingDocumentType
+    {
+        AadhaarCard = 1,
+        Passport = 2,
+        DrivingLicense = 3,
+        VoterId = 4,
+        PANCard = 5,
+        GovernmentId = 6,
+        BookingVoucher = 7,
+        Invoice = 8,
+        Other = 9
+    }
+
+    //BookingDocuments
+
+    public enum BookingDocumentStatus
+    {
+        Pending = 1,
+        Uploaded = 2,
+        UnderVerification = 3,
+        Verified = 4,
+        Rejected = 5,
+        Expired = 6
+    }
+
+
+    //BookingStatusHistory
+    public enum BookingHistoryActorType
+    {
+        Customer = 1,
+        PropertyOwner = 2,
+        PropertyStaff = 3,
+        Admin = 4,
+        System = 5,
+        PaymentGateway = 6,
+        PartnerApi = 7
     }
 }

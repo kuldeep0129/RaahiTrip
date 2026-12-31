@@ -153,5 +153,49 @@
         public const string PropertyContactAlreadyExists = "This contact already exists for this property.";
         public const string PropertyContactConflict = "The contact was changed by another request. Please refresh and try again.";
         public const string PrimaryContactNotFound = "Primary contact not found.";
+
+        public const string InvalidCancellationPolicy = "Policy name, type and 1 to 10 valid refund rules are required.";
+        public const string CancellationPolicyAlreadyExists = "A cancellation policy with this name already exists.";
+        public const string InvalidCancellationRule = "Hours must be unique, refund 0-100, penalty and priority cannot be negative, and earlier cancellation cannot get a lower refund (max 10 rules).";
+
+        public const string InvalidRatePlan = "Rate plan name, meal plan and a valid minimum/maximum nights are required.";
+        public const string InvalidRoomType = "Please select a valid room type.";
+        public const string InvalidCancellationPolicySelected = "Please select a valid cancellation policy.";
+        public const string RatePlanAlreadyExists = "A rate plan with this name already exists for this room type.";
+        public const string DailyPriceAlreadyExists = "Prices already exist for some of these dates. Use bulk update.";
+        public const string InvalidDailyPrice = "Please enter valid price, tax and minimum stay values.";
+        public const string InvalidDateRange = "Please select a valid date range.";
+        public const string InvalidGuestCount = "Please enter a valid number of adults and children.";
+        public const string StayLengthNotAllowed = "This stay length is not allowed for the selected rate.";
+        public const string StayNotAvailable = "This rate is not available for all selected dates.";
+        public const string InvalidBookingData = "Please enter valid booking details.";
+        public const string BookingCannotBeChanged = "This booking can no longer be changed.";
+        public const string InvalidStatusChange = "This booking status change is not allowed.";
+        // ---------------- Booking Guests ----------------
+        public const string InvalidGuestData = "Please enter a valid guest name and age. Primary guest needs a phone number.";
+        public const string InvalidGuestId = "Please enter a valid ID type and ID number.";
+        public const string PrimaryGuestExists = "A primary guest is already added.";
+        public const string GuestLimitReached = "Guest limit for this booking item is reached.";
+        public const string GuestsCannotBeChanged = "Guest details can no longer be changed.";
+        public const string GuestDetailsNotAvailable = "Guest details are available after the booking is confirmed.";
+
+        // ---------------- Booking Cancellation / Allocation / Document ----------------
+        public const string BookingCannotBeCancelled = "This booking cannot be cancelled.";
+        public const string CancellationAlreadyExists = "A cancellation request already exists for this booking.";
+        public const string CancellationRequested = "Cancellation request submitted successfully.";
+        public const string CancellationProcessed = "Cancellation request updated successfully.";
+        public const string InvalidCancellationStatusChange = "This cancellation status change is not allowed.";
+        public const string InvalidRefundAmount = "Refund amount cannot be more than the paid amount.";
+        public const string RoomAssigned = "Room assigned successfully.";
+        public const string AllocationNotAllowed = "Rooms can be assigned only to confirmed bookings.";
+        public const string InvalidAllocationDates = "Allocation dates must be within the stay dates.";
+        public const string RoomUnitNotAvailable = "The selected room is not available.";
+        public const string AllocationLimitReached = "All rooms for this booking item are already assigned.";
+        public const string AllocationCannotBeRemoved = "This room allocation can no longer be removed.";
+        public const string InvalidDocumentType = "Only booking voucher or invoice can be generated.";
+        public const string DocumentNotAllowed = "Documents are not available for this booking.";
+        public const string DocumentAlreadyExists = "This document already exists for the booking.";
+        public const string DocumentDownloadFailed = "Could not download the document. Please try again.";
+
     }
 }
