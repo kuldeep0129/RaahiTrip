@@ -48,6 +48,10 @@ namespace Infrastructure.Persistence
 
 
         public DbSet<Event> Events => Set<Event>();
+        public DbSet<EventZone> EventZones => Set<EventZone>();
+        public DbSet<PropertyEventMapping> PropertyEventMappings
+    => Set<PropertyEventMapping>();
+        public DbSet<EventDateRule> EventDateRules => Set<EventDateRule>();
 
 
 
@@ -211,6 +215,29 @@ namespace Infrastructure.Persistence
                 e.HasOne(x => x.Destination).WithMany()
                  .HasForeignKey(x => x.DestinationId)
                  .OnDelete(DeleteBehavior.Restrict);
+            });
+            builder.Entity<EventZone>(e =>
+            {
+                e.ToTable("EventZones", "Events");
+
+                e.Property(x => x.CreateAt)
+                    .HasColumnName("CreatedAt")
+                    .HasColumnType("datetime2(3)");
+
+                e.Ignore(x => x.CreateBy);
+                e.Ignore(x => x.UpdateAt);
+                e.Ignore(x => x.UpdateBy);
+
+                e.Property(x => x.Latitude).HasPrecision(9, 6);
+                e.Property(x => x.Longitude).HasPrecision(9, 6);
+
+                e.HasIndex(x => new { x.EventId, x.ZoneCode })
+                    .IsUnique();
+
+                e.HasOne(x => x.Event)
+                    .WithMany()
+                    .HasForeignKey(x => x.EventId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
 

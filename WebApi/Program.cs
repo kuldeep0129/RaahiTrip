@@ -55,6 +55,28 @@ using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using WebApi.Middleware;
+using MediatR;
+using FluentValidation;
+using Application.Interface.Repository.GeoGraphy;
+using Infrastructure.Repository.Geography;
+using Application.Interface.Services.GeoGraphy;
+using Infrastructure.Services.Geography;
+using Application.Interface.Repository.Common;
+using Infrastructure.Repository.Common;
+using Application.Interface.Services.Common;
+using Application.Interface.Repository.Profile;
+using Infrastructure.Repository.Profile;
+using Application.Interface.Services.Porfile;
+using Infrastructure.Services.Profile;
+using Application.Interface.Repository.Property;
+using Infrastructure.Repository.Property;
+using Application.Interface.Services.Property;
+using Infrastructure.Services.Property;
+using Application.Interface.Services.Events;
+using Infrastructure.Services.Events;
+using Application.Interface.Repository.Events;
+using Infrastructure.Repository.Events;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -372,6 +394,18 @@ builder.Services.AddSwaggerGen(options =>
 #endregion
 
 
+builder.Services.AddScoped<IEventServices, EventServices>();
+builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<IEventZoneRepository, EventZoneRepository>();
+builder.Services.AddScoped<IEventZoneServices, EventZoneServices>();
+
+builder.Services.AddScoped<
+    IPropertyEventMappingRepository,
+    PropertyEventMappingRepository>();
+
+builder.Services.AddScoped<
+    IPropertyEventMappingServices,
+    PropertyEventMappingServices>();
 
 #region
 builder.Services.AddScoped<
