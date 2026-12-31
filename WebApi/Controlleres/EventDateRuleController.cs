@@ -37,7 +37,7 @@ namespace WebApi.Controlleres
             var response = await _services.CreateAsync(
                 dto, GetUserId(), ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
 
         // UPDATE
@@ -50,7 +50,7 @@ namespace WebApi.Controlleres
             var response = await _services.UpdateAsync(
                 dto, GetUserId(), ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
 
         // GET BY ID
@@ -62,7 +62,7 @@ namespace WebApi.Controlleres
         {
             var response = await _services.GetByIdAsync(id, ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
 
         // GET LIST
@@ -80,7 +80,7 @@ namespace WebApi.Controlleres
                 ruleType,
                 ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
     }
 }

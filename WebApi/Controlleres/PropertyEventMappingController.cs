@@ -37,7 +37,7 @@ namespace WebApi.Controlleres
             var response = await _services.CreateAsync(
                 dto, GetUserId(), ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
 
         // UPDATE MAPPING
@@ -50,7 +50,7 @@ namespace WebApi.Controlleres
             var response = await _services.UpdateAsync(
                 dto, GetUserId(), ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
 
         // UPDATE APPROVAL STATUS
@@ -63,7 +63,7 @@ namespace WebApi.Controlleres
             var response = await _services.UpdateApprovalStatusAsync(
                 dto, GetUserId(), ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
 
         // GET BY ID
@@ -75,7 +75,7 @@ namespace WebApi.Controlleres
         {
             var response = await _services.GetByIdAsync(id, ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
 
         // GET LIST
@@ -95,7 +95,7 @@ namespace WebApi.Controlleres
                 approvalStatus,
                 ct);
 
-            return StatusCode(response.StatusCode, response);
+            return StatusCode((int)response.StatusCode, response);
         }
     }
 }
