@@ -3,6 +3,7 @@ using Domain.Entity.Common;
 using Domain.Entity.Idnetity;
 using Domain.Entity.Model.Authentication;
 using Domain.Entity.Model.Booking;
+using Domain.Entity.Model.Finance;
 using Domain.Entity.Model.Inventory;
 using Domain.Entity.Model.Master.Events;
 using Domain.Entity.Model.Master.Geography;
@@ -66,10 +67,98 @@ namespace Infrastructure.Persistence
         public DbSet<RatePlanDailyPrice> RatePlanDailyPrices   => Set<RatePlanDailyPrice>();
         public DbSet<Event> Events => Set<Event>();
         public DbSet<EventZone> EventZones => Set<EventZone>();
-        public DbSet<PropertyEventMapping> PropertyEventMappings
-    => Set<PropertyEventMapping>();
+        public DbSet<PropertyEventMapping> PropertyEventMappings  => Set<PropertyEventMapping>();
         public DbSet<EventDateRule> EventDateRules => Set<EventDateRule>();
 
+
+        #region Finance 
+        // ===== 2) baaki DbSet ke saath =====
+        public DbSet<PaymentTransactions> PaymentTransactions => Set<PaymentTransactions>();
+        public DbSet<Refunds> Refunds => Set<Refunds>();
+        public DbSet<Invoices> Invoices => Set<Invoices>();
+        public DbSet<VendorLedger> VendorLedgers => Set<VendorLedger>();
+        public DbSet<Settlements> Settlements => Set<Settlements>();
+        public DbSet<SettlementItems> SettlementItems => Set<SettlementItems>();
+        public DbSet<CommissionTransactions> CommissionTransactions => Set<CommissionTransactions>();
+
+        //// ===== 3) OnModelCreating ke end me yeh call =====
+        //ConfigureFinance(builder);
+
+        //// ===== 4) class ke andar naya method =====
+        //private static void ConfigureFinance(ModelBuilder builder)
+        //{
+        //    builder.Entity<PaymentTransactions>(e =>
+        //    {
+        //        e.ToTable("PaymentTransactions", "Finance");
+        //        e.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(30);
+        //        e.Property(x => x.TransactionStatus).HasConversion<string>().HasMaxLength(30);
+        //        e.HasIndex(x => x.TransactionNumber).IsUnique();
+        //        e.HasIndex(x => x.GatewayOrderId).IsUnique();
+        //        e.HasIndex(x => x.BookingId);
+        //        e.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
+        //    });
+
+        //    builder.Entity<Refunds>(e =>
+        //    {
+        //        e.ToTable("Refunds", "Finance");
+        //        e.Property(x => x.RefundStatus).HasConversion<string>().HasMaxLength(30);
+        //        e.HasIndex(x => x.RefundNumber).IsUnique();
+        //        e.HasIndex(x => x.GatewayRefundId);
+        //        e.HasOne(x => x.PaymentTransaction).WithMany(x => x.Refunds)
+        //            .HasForeignKey(x => x.PaymentTransactionId).OnDelete(DeleteBehavior.Restrict);
+        //        e.HasOne(x => x.BookingCancellation).WithMany()
+        //            .HasForeignKey(x => x.BookingCancellationId).OnDelete(DeleteBehavior.Restrict);
+        //    });
+
+        //    builder.Entity<Invoices>(e =>
+        //    {
+        //        e.ToTable("Invoices", "Finance");
+        //        e.HasIndex(x => x.InvoiceNumber).IsUnique();
+        //        e.HasIndex(x => x.BookingId).IsUnique().HasFilter("[IsActive] = 1");
+        //        e.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
+        //    });
+
+        //    builder.Entity<VendorLedger>(e =>
+        //    {
+        //        e.ToTable("VendorLedger", "Finance");
+        //        e.Property(x => x.EntryType).HasConversion<string>().HasMaxLength(40);
+        //        // Ek hi booking/refund ki entry do baar na bane
+        //        e.HasIndex(x => new { x.VendorId, x.EntryType, x.ReferenceNumber }).IsUnique();
+        //        e.HasIndex(x => new { x.VendorId, x.SettlementId });
+        //        e.HasIndex(x => x.BookingId);
+        //        e.HasOne(x => x.Vendor).WithMany().HasForeignKey(x => x.VendorId).OnDelete(DeleteBehavior.Restrict);
+        //        e.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
+        //        e.HasOne(x => x.Settlement).WithMany().HasForeignKey(x => x.SettlementId).OnDelete(DeleteBehavior.Restrict);
+        //    });
+
+        //    builder.Entity<Settlements>(e =>
+        //    {
+        //        e.ToTable("Settlements", "Finance");
+        //        e.Property(x => x.SettlementStatus).HasConversion<string>().HasMaxLength(30);
+        //        e.HasIndex(x => x.SettlementNumber).IsUnique();
+        //        e.HasIndex(x => new { x.VendorId, x.SettlementStatus });
+        //        e.HasOne(x => x.Vendor).WithMany().HasForeignKey(x => x.VendorId).OnDelete(DeleteBehavior.Restrict);
+        //    });
+
+        //    builder.Entity<SettlementItems>(e =>
+        //    {
+        //        e.ToTable("SettlementItems", "Finance");
+        //        e.HasIndex(x => new { x.SettlementId, x.BookingId }).IsUnique();
+        //        e.HasOne(x => x.Settlement).WithMany(x => x.SettlementItems)
+        //            .HasForeignKey(x => x.SettlementId).OnDelete(DeleteBehavior.Restrict);
+        //        e.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
+        //    });
+
+        //    builder.Entity<CommissionTransactions>(e =>
+        //    {
+        //        e.ToTable("CommissionTransactions", "Finance");
+        //        e.Property(x => x.CommissionType).HasConversion<string>().HasMaxLength(20);
+        //        e.HasIndex(x => new { x.BookingId, x.VendorId }).IsUnique();
+        //        e.HasOne(x => x.Vendor).WithMany().HasForeignKey(x => x.VendorId).OnDelete(DeleteBehavior.Restrict);
+        //        e.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
+        //    });
+
+        #endregion
 
 
         protected override void OnModelCreating(ModelBuilder builder)

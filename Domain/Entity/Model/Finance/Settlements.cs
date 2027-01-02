@@ -39,6 +39,14 @@ namespace Domain.Entity.Model.Finance
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal RefundAdjustment { get; set; }
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal OtherAdjustment { get; set; } = 0;
+
+        [MaxLength(100)]
+        public string? PayoutReference { get; set; }
+
+        [MaxLength(500)]
+        public string? Remarks { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal NetPayable { get; set; }

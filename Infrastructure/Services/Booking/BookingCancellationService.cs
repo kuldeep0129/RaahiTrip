@@ -3,6 +3,7 @@ using Application.Dtos.Booking;
 using Application.Dtos.Common;
 using Application.Interface.Repository.Booking;
 using Application.Interface.Services.Booking;
+using Application.Interface.Services.Finance;
 using Domain.Common.ConstrantEnums;
 using Domain.Entity.Model.Booking;
 using System;
@@ -16,8 +17,12 @@ namespace Infrastructure.Services.Booking
     public class BookingCancellationService : BaseService, IBookingCancellationService
     {
         private readonly IBookingCancellationRepository _repo;
-
-        public BookingCancellationService(IBookingCancellationRepository repo) => _repo = repo;
+        private readonly IRefundService _refunds;
+        public BookingCancellationService(IBookingCancellationRepository repo, IRefundService refunds)
+        {
+            _repo = repo;
+            _refunds = refunds;
+        }
 
         public Task<ApiResponse<object>> CreateAsync(CreateCancellationDto dto, string userId, CancellationToken ct) =>
             _repo.ExecuteSerializableAsync(async () =>
@@ -94,6 +99,8 @@ namespace Infrastructure.Services.Booking
                     cancellation.ProcessedAt = DateTime.UtcNow;
 
                 await _repo.SaveChangesAsync(ct);
+                if (next == BookingCancellationStatus.Approved)
+                    await _refunds.CreateForCancellationAsync(cancellation.Id, userId, ct);
                 var data = await _repo.GetAsync(id, BookingScope.Admin, ct);
                 return Ok(data, AppMessages.CancellationProcessed);
             }, ct);

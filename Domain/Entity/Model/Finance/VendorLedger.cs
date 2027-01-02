@@ -45,5 +45,9 @@ namespace Domain.Entity.Model.Finance
 
         [ForeignKey(nameof(BookingId))]
         public Bookings? Booking { get; set; }
+        public int? SettlementId { get; set; }
+
+        [ForeignKey(nameof(SettlementId))]
+        public Settlements? Settlement { get; set; }
     }
 }

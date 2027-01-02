@@ -47,7 +47,9 @@ namespace Domain.Common.ConstrantEnums
         RefundDebit = 4,
         SettlementDebit = 5,
         AdjustmentCredit = 6,
-        AdjustmentDebit = 7
+        AdjustmentDebit = 7,
+        CommissionTaxReversalCredit = 8,
+        CommissionReversalCredit = 9
     }
 
     public enum SettlementStatusEnum

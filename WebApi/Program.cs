@@ -1,5 +1,6 @@
 
 using Application.Common.Options;
+using Application.Dtos.Finance;
 using Application.Interface;
 using Application.Interface.Repository.Booking;
 using Application.Interface.Repository.Common;
@@ -13,6 +14,7 @@ using Application.Interface.Services;
 using Application.Interface.Services.Booking;
 using Application.Interface.Services.Common;
 using Application.Interface.Services.Events;
+using Application.Interface.Services.Finance;
 using Application.Interface.Services.GeoGraphy;
 using Application.Interface.Services.Inventory;
 using Application.Interface.Services.Porfile;
@@ -40,6 +42,7 @@ using Infrastructure.Security;
 using Infrastructure.Services;
 using Infrastructure.Services.Booking;
 using Infrastructure.Services.Events;
+using Infrastructure.Services.Finance;
 using Infrastructure.Services.Geography;
 using Infrastructure.Services.Inventory;
 using Infrastructure.Services.Price;
@@ -247,6 +250,41 @@ builder.Services.AddScoped<IPropertyPolicyRepository, PropertyPolicyRepository>(
 builder.Services.AddScoped<IPropertyPolicyService, PropertyPolicyService>();
 #endregion
 
+#region Finance DI
+
+
+#region Finance
+builder.Services.AddOptions<RazorpaySettings>()
+    .Bind(builder.Configuration.GetSection(RazorpaySettings.SectionName))
+    .Validate(s => !string.IsNullOrWhiteSpace(s.KeyId) && !string.IsNullOrWhiteSpace(s.KeySecret)
+                   && !string.IsNullOrWhiteSpace(s.WebhookSecret), "Razorpay settings are missing.")
+    .ValidateOnStart();
+
+builder.Services.AddOptions<FinanceSettings>()
+    .Bind(builder.Configuration.GetSection(FinanceSettings.SectionName))
+    .Validate(s => s.SummaryTokenSecret.Length >= 32, "Finance:SummaryTokenSecret must be 32+ characters.")
+    .Validate(s => s.DefaultCommissionPercent is >= 0 and <= 100 && s.CommissionGstPercent is >= 0 and <= 100,
+        "Finance percentages are invalid.")
+    .ValidateOnStart();
+
+builder.Services.AddHttpClient<IPaymentGateway, RazorpayGateway>(client =>
+{
+    client.BaseAddress = new Uri("https://api.razorpay.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
+
+builder.Services.AddScoped<LedgerPoster>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IRefundService, RefundService>();
+builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+builder.Services.AddScoped<ILedgerService, LedgerService>();
+builder.Services.AddScoped<ISettlementService, SettlementService>();
+builder.Services.AddScoped<ICommissionService, CommissionService>();
+builder.Services.AddScoped<IWebhookService, WebhookService>();
+#endregion
+
+
+
 #region GLOBAL EXCEPTION HANDLING
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -425,6 +463,7 @@ builder.Services.AddSwaggerGen(options =>
 #endregion
 
 
+
 builder.Services.AddScoped<IEventServices, EventServices>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddScoped<IEventZoneRepository, EventZoneRepository>();
@@ -437,9 +476,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IPropertyEventMappingServices,
     PropertyEventMappingServices>();
-
+#endregion
 #region Inventory
- builder.Services.AddScoped<
+builder.Services.AddScoped<
     IRoomTypeRepository,
     RoomTypeRepository>();
 
